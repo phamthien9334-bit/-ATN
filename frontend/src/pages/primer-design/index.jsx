@@ -48,7 +48,7 @@ export default function PrimerDesign() {
     setResults(null);
 
     try {
-      const response = await fetch('http://localhost:8000/api/genes/primer-design', {
+      const response = await fetch('/api/genes/primer-design', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
