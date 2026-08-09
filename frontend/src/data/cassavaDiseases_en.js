@@ -1,0 +1,222 @@
+export const cassavaDiseases = [
+  {
+    "id": 1,
+    "name": "Cassava Mosaic Disease (CMD)",
+    "scientificName": "Cassava Mosaic Disease",
+    "category": "Virus",
+    "pathogen": "Sri Lankan Cassava Mosaic Virus (SLCMV)",
+    "symptoms": "Characteristic symptoms are yellow spots or yellow mosaic interspersed with normal green areas on leaves. Leaves become deformed, wrinkled, shriveled, and curled. Leaf size is significantly reduced. Plants grow slowly, become stunted, and root and starch yields drop sharply (by 20-90%).",
+    "epidemiology": "The disease spreads mainly through two ways: vector insects (Whitefly - Bemisia tabaci) transmit the virus from diseased to healthy plants; and human use of cuttings from infected plants. The disease breaks out strongly in the dry season with high temperatures.",
+    "management": "Use resistant/tolerant varieties (KM 7, HN 3, HN 5). Uproot and completely destroy diseased plants as soon as they are detected. Absolutely do not use cuttings from infected fields. Manage whitefly populations with biological pesticides or crop rotation.",
+    "image": ""
+  },
+  {
+    "id": 2,
+    "name": "Cassava Brown Streak Disease (CBSD)",
+    "scientificName": "Cassava Brown Streak Disease",
+    "category": "Virus",
+    "pathogen": "Cassava brown streak virus (CBSV)",
+    "symptoms": "Leaves show yellow streaks or spots along the secondary veins but are not deformed, easily confused with nutrient deficiency. Stems show brown or black streaks. Roots become necrotic, the core is dark brown, spongy, and cracked, rendering them unusable.",
+    "epidemiology": "Transmitted through infected cuttings and whiteflies. The disease is extremely dangerous because leaf symptoms can disappear at maturity, making it difficult to detect until the roots are harvested.",
+    "management": "Establish a certified disease-free propagation system. Crossbreed resistant genes from wild cassava lines. Sanitize agricultural tools when cutting. Intercrop to reduce whitefly movement.",
+    "image": ""
+  },
+  {
+    "id": 3,
+    "name": "Witches' Broom",
+    "scientificName": "Phytoplasma disease",
+    "category": "Bacteria (Phytoplasma)",
+    "pathogen": "Candidatus Phytoplasma aurantifolia",
+    "symptoms": "The stem produces many axillary shoots, these shoots are short, leaves are tiny and tightly packed together forming a witches' broom shape. Internodes are extremely short. The plant is weakened, roots cannot enlarge or completely fail to form.",
+    "epidemiology": "Transmitted by vector insects (Leafhoppers) and through propagation by cuttings. The disease spreads locally according to wind direction and ecological zones.",
+    "management": "Uproot and destroy all diseased plant debris. Do not use 2,4-D herbicides because 2,4-D toxicity symptoms are easily confused with witches' broom. Select disease-free cuttings, rotate with legumes.",
+    "image": ""
+  },
+  {
+    "id": 4,
+    "name": "Cassava Bacterial Blight (CBB)",
+    "scientificName": "Cassava Bacterial Blight",
+    "category": "Bacteria",
+    "pathogen": "Xanthomonas axonopodis pv. manihotis",
+    "symptoms": "Starts with water-soaked spots (looking like oil drops) on leaves. These spots spread, causing leaves to dry out (blight) and drop early. Petioles droop but remain attached to the stem. Opaque yellow bacterial exudate oozes from petioles and stems. The top of the plant wilts and dies back.",
+    "epidemiology": "Develops extremely fiercely during the rainy season, air humidity >90%, temperature 25-30 degrees C. Spreads via splashing rain, wind, infected tools, or insect rubbing. Bacteria survive in agricultural debris in the field.",
+    "management": "Use disease-free varieties. Treat cuttings with 50-degree C hot water for 10-15 minutes. Clear and burn diseased plant debris. Rotate with rice or corn for at least 6 months to break the biological cycle of the bacteria.",
+    "image": ""
+  },
+  {
+    "id": 5,
+    "name": "Brown Leaf Spot",
+    "scientificName": "Cercospora henningsii",
+    "category": "Fungus",
+    "pathogen": "Passalora henningsii",
+    "symptoms": "Older leaves (near the base) show distinct brown circular spots, 3-15mm in size. The center of the spot is sometimes ash gray. When severe, spots merge causing leaves to turn yellow, dry, and drop en masse, reducing photosynthetic biomass.",
+    "epidemiology": "The fungus thrives in the wet tropical rainy season. Fungal spores spread via wind and rain. Overcrowded planting and poor ventilation stimulate fungal outbreaks.",
+    "management": "Ensure proper planting distance (0.8m x 1m). The disease usually does not cause severe yield loss so chemical pesticides are rarely needed. If an outbreak occurs, Copper-based fungicides or Mancozeb can be applied.",
+    "image": ""
+  },
+  {
+    "id": 6,
+    "name": "White Leaf Spot",
+    "scientificName": "Cercospora caribaea",
+    "category": "Fungus",
+    "pathogen": "Phaeoramularia manihotis",
+    "symptoms": "Circular spots smaller than brown spots (1-5mm), with a white center and dark red-purple or brown border. The underside of the spot may show light gray fungal threads. Heavily infected leaves will yellow and drop locally.",
+    "epidemiology": "Develops strongly in highland areas with high humidity, fog, and cool temperatures (20-25 degrees C).",
+    "management": "Does not require radical control measures as it does not cause severe economic damage. Avoid planting cassava too densely in foggy lowlands.",
+    "image": ""
+  },
+  {
+    "id": 7,
+    "name": "Anthracnose",
+    "scientificName": "Cassava Anthracnose Disease",
+    "category": "Fungus",
+    "pathogen": "Colletotrichum gloeosporioides f. sp. manihotis",
+    "symptoms": "Dark necrotic spots appear on young stems and petioles. These lesions are oval, deep, and may ooze clear sap. The stem breaks at these lesions if there is wind. On leaves, it forms necrotic blight spots causing tearing.",
+    "epidemiology": "The fungus mainly enters through mechanical wounds (scratches or mealybug feeding). Develops strongly in areas with heavy dew and prolonged continuous rain.",
+    "management": "Control sap-sucking insects (especially mealybugs) as they pave the way for anthracnose. Burn broken stems. Spray Propineb or Azoxystrobin-based fungicides.",
+    "image": ""
+  },
+  {
+    "id": 8,
+    "name": "Root Rot",
+    "scientificName": "Cassava Root Rot",
+    "category": "Fungus",
+    "pathogen": "Phytophthora spp., Fusarium spp., Pythium spp.",
+    "symptoms": "The disease directly attacks the roots. Developing roots become soft, emit a strong sour smell, and ooze slime (if combined with bacteria) or become dry and fibrous (Fusarium). Roots turn dark brown. The plant wilts from bottom to top.",
+    "epidemiology": "Occurs most severely in poorly drained fields, flooded or waterlogged after heavy rains. Heavy clay soils increase the risk of root rot.",
+    "management": "Make high ridges, dig deep drainage ditches. Do not plant cassava on waterlogged soil. Treat the soil with lime and antagonistic Trichoderma fungi before planting.",
+    "image": ""
+  },
+  {
+    "id": 9,
+    "name": "Cassava Rust",
+    "scientificName": "Cassava Rust",
+    "category": "Fungus",
+    "pathogen": "Uromyces manihotis",
+    "symptoms": "The underside of the leaf shows numerous tiny orange, rusty yellow, or reddish-brown pustules. When the fungus breaks out strongly, spores fall off like chalk dust. Severely reduces photosynthetic function, causing leaf drop.",
+    "epidemiology": "Develops rapidly in cool, wet conditions at the end of the rainy season or foggy season.",
+    "management": "Remove leaves carrying the pathogen. Use specific rust-targeting pesticides from the Triazole group (like Difenoconazole, Tebuconazole).",
+    "image": ""
+  },
+  {
+    "id": 10,
+    "name": "Super Elongation Disease",
+    "scientificName": "Sphaceloma manihoticola",
+    "category": "Fungus",
+    "pathogen": "Elsinoë brasiliensis",
+    "symptoms": "The plant grows abnormally tall, internodes are lanky, slender, and distorted. Stems, petioles, and veins have numerous rough cankers like scabs. The plant becomes brittle, breaks easily, and roots are tiny.",
+    "epidemiology": "The disease spreads rapidly in the Americas and is expanding, especially in wet rainy conditions.",
+    "management": "Pass the machete over fire or disinfect with alcohol when harvesting cuttings. Do not use the top stem as cuttings.",
+    "image": ""
+  },
+  {
+    "id": 11,
+    "name": "Stem Borers",
+    "scientificName": "Chilomima clarkei",
+    "category": "Insects",
+    "pathogen": "Larvae of the stem borer moth",
+    "symptoms": "Larvae bore into the stem, hollowing it out. Sawdust and frass are pushed out at the entry hole, sometimes oozing sap. Strong winds cause the stem to break at the hollowed section. Seriously affects cutting quality.",
+    "epidemiology": "Thrives in the middle and late season. Larvae hide very deep inside the internodes.",
+    "management": "Completely discard cuttings showing borer holes. Collect and destroy crop residues from the previous season. Do not overuse sprays as they rarely penetrate the stem core.",
+    "image": ""
+  },
+  {
+    "id": 12,
+    "name": "Pink Mealybug",
+    "scientificName": "Phenacoccus manihoti",
+    "category": "Sucking Insects",
+    "pathogen": "Pink Mealybug",
+    "symptoms": "Gather in dense, snow-white clusters (covered in white wax) at the top of the plant and leaf axils. Sucking sap causes young shoots to curl tightly (bunchy top). Mealybugs secrete honeydew which promotes black sooty mold, preventing photosynthesis.",
+    "epidemiology": "Outbreaks are extremely fierce during dry, prolonged hot months. Wind disperses them very far.",
+    "management": "The most effective and sustainable measure is releasing parasitic wasps (Apoanagyrus lopezi) for biological control. Spray systemic insecticides when mealybugs first appear in the thin-shelled nymph stage.",
+    "image": ""
+  },
+  {
+    "id": 13,
+    "name": "Red Spider Mite",
+    "scientificName": "Tetranychus urticae / Mononychellus tanajoa",
+    "category": "Sucking Insects",
+    "pathogen": "Cassava Red Mite",
+    "symptoms": "Red mites (tiny <1mm) suck sap from the underside of leaves. Initially, leaves show speckled yellow dots, then the entire leaf turns dull yellow, bronzed, dries up, and falls off. The plant is left bare with only the stem.",
+    "epidemiology": "Multiplies terribly during fierce droughts. The life cycle is very short (10-15 days), so they develop pesticide resistance very quickly.",
+    "management": "Use mite-resistant varieties (with trichomes under the leaves, e.g., KM140). Use mist irrigation to increase surface humidity and kill mites. Rotate specific miticides (Abamectin, Propargite, Diafenthiuron).",
+    "image": ""
+  },
+  {
+    "id": 14,
+    "name": "Whitefly",
+    "scientificName": "Bemisia tabaci",
+    "category": "Sucking Insects",
+    "pathogen": "Whitefly",
+    "symptoms": "Insects as small as sesame seeds, white, flying up like chalk dust when the plant is touched. They suck leaf sap. The biggest symptom is not from sucking, but transmitting the CMD mosaic virus.",
+    "epidemiology": "Populations surge from sprouting to 4 months of age. Broadly adaptable to all weather types.",
+    "management": "This is the primary target in cassava mosaic management. Place yellow sticky traps around the field. Spray Neonicotinoid insecticides (like Imidacloprid, Thiamethoxam).",
+    "image": ""
+  },
+  {
+    "id": 15,
+    "name": "Thrips",
+    "scientificName": "Scirtothrips spp.",
+    "category": "Sucking Insects",
+    "pathogen": "Thrips",
+    "symptoms": "Attacks the meristem in young shoots and newly emerging leaves. Leaves are gnawed, deformed, curled, with brown necrotic edges. Plants are stunted and produce many tiny side branches.",
+    "epidemiology": "Develops robustly during season transitions, sweltering weather, and water shortages.",
+    "management": "Proper irrigation helps the plant grow past the sensitive stage. Natural enemies are usually sufficient for control; chemical pesticides are rarely needed on cassava.",
+    "image": ""
+  },
+  {
+    "id": 16,
+    "name": "Cassava Hornworm",
+    "scientificName": "Erinnyis ello",
+    "category": "Insects",
+    "pathogen": "Hornworm caterpillar",
+    "symptoms": "Giant larvae (8-10cm long), with a horn-like spine on their back. Terrifying eating capacity; a swarm can strip a whole field of leaves in 1-2 nights, leaving bare branches.",
+    "epidemiology": "Female moths fly to find laying sites at the beginning of the rainy season. Hide under leaves.",
+    "management": "Rear and release parasitic Trichogramma wasps into the eggs. Spraying Bacillus thuringiensis (Bt) biological preparations is highly effective without killing natural enemies.",
+    "image": ""
+  },
+  {
+    "id": 17,
+    "name": "Stem Rot",
+    "scientificName": "Diplodia spp.",
+    "category": "Fungus",
+    "pathogen": "Saprophytic and parasitic fungi",
+    "symptoms": "Cassava cuttings planted in the soil are attacked by fungi, turning black, rotting, and failing to sprout. Or in mature plants, dead roots allow fungi to spread up the stem base, turning it black with a foul odor.",
+    "epidemiology": "Cuttings severely scratched or damaged during transport. Overly wet, poorly aerated soil.",
+    "management": "Disinfect cutting knives. Soak cuttings in 2% limewater or fungicide (Benomyl) before planting. Let the sap dry for 1-2 days in the shade before planting.",
+    "image": ""
+  },
+  {
+    "id": 18,
+    "name": "Zinc Deficiency",
+    "scientificName": "Nutritional Physiology",
+    "category": "Nutrition",
+    "pathogen": "Due to lack of Zinc micronutrient",
+    "symptoms": "Young leaves at the top lose green color between veins (chlorosis), creating 'edge burn' or 'tip bleaching'. Leaves become smaller, narrower, sickle-shaped. Top internodes shrink. Directly causes failure to form roots or very stunted roots.",
+    "epidemiology": "Extremely common on red basalt soils, limestone soils (high pH) where zinc is fixed in the soil and roots cannot absorb it.",
+    "management": "Foliar spray with fertilizers containing Zinc micronutrient (Zinc chelate - Zn EDTA) or zinc sulfate. Apply well-rotted manure to improve soil fertility.",
+    "image": ""
+  },
+  {
+    "id": 19,
+    "name": "Potassium Deficiency",
+    "scientificName": "Nutritional Physiology",
+    "category": "Nutrition",
+    "pathogen": "Macronutrient Potassium deficiency",
+    "symptoms": "Edges and tips of lower leaves turn yellow, then scorch to dry brown (necrosis). The burn gradually spreads towards the main vein. Roots become hard, spongy, and starch content is extremely low.",
+    "epidemiology": "Cassava is a heavy Potassium 'eater'. Fields cultivated continuously for many seasons without Potassium supplementation will become depleted.",
+    "management": "Adequately apply Potassium Chloride (KCl) as basal and top dressing during the root formation stage (months 3-5). Applying wood ash is also an effective way to supplement Potassium.",
+    "image": ""
+  },
+  {
+    "id": 20,
+    "name": "Herbicide Injury",
+    "scientificName": "Chemical Impact",
+    "category": "Chemical",
+    "pathogen": "Humans / Chemicals",
+    "symptoms": "Extremely bizarre leaf deformation: wrinkled, narrowed, curled like ram's horns, veins swollen and rough. Plants sprout many abnormal shoots (Easily confused with witches' broom or mosaic virus).",
+    "epidemiology": "Caused by farmers using hormone-type broadleaf herbicides (like 2,4-D, MCPA) too close to cassava plants, or spraying during strong winds causing drift.",
+    "management": "Strictly follow herbicide application techniques. Use a spray shield when spraying weeds between cassava rows. If lightly affected, spray Amino Acid foliar fertilizer to detoxify the plant.",
+    "image": ""
+  }
+];

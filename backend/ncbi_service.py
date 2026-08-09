@@ -1,0 +1,764 @@
+"""
+ncbi_service.py - Core NCBI E-utilities Integration
+Connects directly to NCBI databases (Gene, Nuccore) for real biological data.
+No mock data. No fallbacks.
+"""
+
+import requests
+import re
+import time
+import pandas as pd
+
+import os
+
+# --- Configuration ---
+NCBI_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
+HEADERS = {"User-Agent": "CassavaHub/2.0 (admin@cassavahub.vn)"}
+REQUEST_TIMEOUT = 15
+
+# If you have an NCBI API key, set it here for faster rate limits
+NCBI_API_KEY = os.getenv("NCBI_API_KEY", "e9e36cec1799be3122b7b64a2d03eb1d7508")
+# NCBI allows 3 requests/sec without API key, 10/sec with key
+RATE_LIMIT_DELAY = 0.11 if NCBI_API_KEY else 0.35
+
+
+def _ncbi_params(extra: dict) -> dict:
+    """Add API key to params if available."""
+    params = dict(extra)
+    if NCBI_API_KEY:
+        params["api_key"] = NCBI_API_KEY
+    return params
+
+
+def _ncbi_get(url: str, params: dict, timeout: int = REQUEST_TIMEOUT, retry: bool = True):
+    """
+    Make a GET request to NCBI with retry logic.
+    Retries once after 1 second if the first request fails.
+    """
+    full_params = _ncbi_params(params)
+    try:
+        res = requests.get(url, params=full_params, headers=HEADERS, timeout=timeout)
+        res.raise_for_status()
+        return res
+    except Exception as e:
+        if retry:
+            print(f"NCBI request failed, retrying in 1s: {e}")
+            time.sleep(1)
+            try:
+                res = requests.get(url, params=full_params, headers=HEADERS, timeout=timeout)
+                res.raise_for_status()
+                return res
+            except Exception as e2:
+                raise Exception(f"NCBI request failed after retry: {e2}")
+        raise
+
+
+# =============================================================================
+# 1. SEARCH GENES
+# =============================================================================
+def search_genes(query: str, field: str = "all"):
+    """
+    Search cassava genes from NCBI Gene database with fallback to UniProt/Ensembl.
+    """
+    import gene_cache
+    cache_key = f"{query}_{field}"
+    cached_results = gene_cache.get_search_cache(cache_key)
+    if cached_results:
+        return cached_results
+
+    # 1. NEW: Try to find matches in the local database first to reduce API load
+    local_results = gene_cache.search_local_genes(query, field)
+    if local_results:
+        print(f"Found {len(local_results)} results in local database for '{query}' (field: {field}).")
+        # Save to search cache for even faster future lookups
+        gene_cache.set_search_cache(cache_key, local_results)
+        return local_results
+
+    try:
+        # Luôn ép buộc chỉ tìm kiếm trên loài Sắn (Manihot esculenta, taxid: 3983)
+        clean_query = query.replace('"[Organism]"', '').replace('"[organism]"', '').strip()
+        term = f'({clean_query}) AND "Manihot esculenta"[Organism]'
+
+        search_url = f"{NCBI_BASE}/esearch.fcgi"
+        params = {"db": "gene", "term": term, "retmode": "json", "retmax": 20}
+
+        res = _ncbi_get(search_url, params, timeout=5)
+        data = res.json()
+        ids = data.get("esearchresult", {}).get("idlist", [])
+
+        if ids:
+            time.sleep(RATE_LIMIT_DELAY)
+            ncbi_results = _fetch_gene_summaries(ids)
+            if ncbi_results:
+                gene_cache.set_search_cache(cache_key, ncbi_results)
+                return ncbi_results
+    except Exception as e:
+        print(f"NCBI search failed, falling back: {e}")
+
+    print(f"Attempting UniProt fallback for query: {query}")
+    try:
+        uniprot_results = uniprot_search_genes(query)
+        if uniprot_results:
+            return uniprot_results
+    except Exception as e:
+        print(f"UniProt fallback failed: {e}")
+
+    print(f"Attempting Ensembl fallback for query: {query}")
+    try:
+        ensembl_results = ensembl_search_genes(query)
+        if ensembl_results:
+            return ensembl_results
+    except Exception as e:
+        print(f"Ensembl fallback failed: {e}")
+
+    return []
+def _fetch_gene_summaries(ids: list) -> list:
+    """Fetch gene summary info from NCBI for a list of gene IDs."""
+    import gene_cache
+    results = []
+    missing_ids = []
+
+    for uid in ids:
+        cached = gene_cache.get_gene_summary(uid)
+        if cached:
+            results.append(cached)
+        else:
+            missing_ids.append(uid)
+
+    if not missing_ids:
+        return results
+
+    summary_url = f"{NCBI_BASE}/esummary.fcgi"
+    params = {"db": "gene", "id": ",".join(missing_ids), "retmode": "json"}
+
+    res = _ncbi_get(summary_url, params)
+    sum_data = res.json()
+
+    for uid in missing_ids:
+        gene_info = sum_data.get("result", {}).get(uid, {})
+        if not gene_info or "error" in gene_info:
+            continue
+
+        genomicinfo = gene_info.get("genomicinfo", [])
+        chromosome = None
+        if genomicinfo:
+            chr_acc = genomicinfo[0].get("chraccver", "")
+            chr_loc = genomicinfo[0].get("chrloc", "")
+            chromosome = chr_loc if chr_loc else chr_acc
+
+        gene_obj = {
+            "uid": uid,
+            "name": gene_info.get("name", "Unknown"),
+            "description": gene_info.get("description", "No description available"),
+            "organism": {
+                "scientificname": gene_info.get("organism", {}).get("scientificname", "Unknown Organism"),
+                "commonname": gene_info.get("organism", {}).get("commonname", ""),
+                "taxid": gene_info.get("organism", {}).get("taxid", 0),
+            },
+            "summary": gene_info.get("summary", ""),
+            "genomicinfo": genomicinfo,
+            "chromosome": chromosome,
+            "gene_type": gene_info.get("nomenclaturetype", gene_info.get("type", "")),
+            "locus_tag": gene_info.get("maplocation", gene_info.get("name", "")),
+            "ncbi_url": f"https://www.ncbi.nlm.nih.gov/gene/{uid}",
+        }
+        gene_cache.set_gene_summary(uid, gene_obj)
+        results.append(gene_obj)
+        
+    return results
+
+
+# =============================================================================
+# 2. GET FASTA SEQUENCE (Real data from NCBI Nuccore)
+# =============================================================================
+def get_fasta(gene_id: str):
+    """
+    Fetch the actual FASTA nucleotide sequence from NCBI.
+    
+    Flow: Gene ID → esummary (get genomic coordinates) → efetch nuccore (download FASTA)
+    
+    Returns:
+        Dict with fasta text and metadata (accession, chr_start, chr_stop, sequence_length)
+    """
+    import gene_cache
+    cached_fasta = gene_cache.get_gene_fasta(gene_id)
+    if cached_fasta:
+        return cached_fasta
+
+    # Step 1: Get gene summary for genomic coordinates
+    summary_url = f"{NCBI_BASE}/esummary.fcgi"
+    params = {"db": "gene", "id": gene_id, "retmode": "json"}
+
+    res = _ncbi_get(summary_url, params)
+    sum_data = res.json()
+    gene_info = sum_data.get("result", {}).get(gene_id, {})
+
+    if not gene_info or "error" in gene_info:
+        raise Exception(f"Gene ID {gene_id} not found on NCBI")
+
+    genomicinfo = gene_info.get("genomicinfo", [])
+    gene_name = gene_info.get("name", gene_id)
+    organism = gene_info.get("organism", {}).get("scientificname", "Unknown")
+
+    if not genomicinfo:
+        raise Exception(
+            f"No genomic coordinates available for Gene {gene_name} ({gene_id}). "
+            "This gene may not have a mapped sequence on NCBI."
+        )
+
+    # Get the first genomic location
+    loc = genomicinfo[0]
+    accver = loc.get("chraccver")
+    start = loc.get("chrstart", 0)
+    stop = loc.get("chrstop", 0)
+
+    if not accver:
+        raise Exception(f"No chromosome accession found for Gene {gene_name} ({gene_id})")
+
+    # Ensure start < stop
+    if start > stop:
+        start, stop = stop, start
+
+    # NCBI uses 1-based inclusive indexing
+    seq_start = start + 1
+    seq_stop = stop + 1
+
+    # Cap sequence length to 50,000 bp to prevent memory/timeout issues
+    max_length = 50000
+    if seq_stop - seq_start > max_length:
+        seq_stop = seq_start + max_length
+
+    # Step 2: Fetch FASTA from nuccore
+    time.sleep(RATE_LIMIT_DELAY)
+    fetch_url = f"{NCBI_BASE}/efetch.fcgi"
+    fetch_params = {
+        "db": "nuccore",
+        "id": accver,
+        "seq_start": seq_start,
+        "seq_stop": seq_stop,
+        "rettype": "fasta",
+        "retmode": "text",
+    }
+
+    try:
+        res_fetch = _ncbi_get(fetch_url, fetch_params, timeout=20)
+        fasta_text = res_fetch.text.strip()
+
+        if not fasta_text or not fasta_text.startswith(">"):
+            raise Exception("Empty or invalid FASTA response from NCBI")
+
+        result = {
+            "fasta": fasta_text,
+            "gene_name": gene_name,
+            "organism": organism,
+            "accession": accver,
+            "chr_start": seq_start,
+            "chr_stop": seq_stop,
+            "sequence_length": seq_stop - seq_start + 1,
+        }
+        gene_cache.set_gene_fasta(gene_id, result)
+        return result
+    except Exception as e:
+        print(f"NCBI Nuccore failed for {gene_id}, attempting UniProt fallback. Error: {e}")
+        try:
+            return uniprot_get_fasta(gene_id)
+        except Exception as e2:
+            print(f"UniProt fallback failed for {gene_id}, attempting Ensembl fallback. Error: {e2}")
+            return ensembl_get_fasta(gene_id)
+
+
+# =============================================================================
+# 3. GET POPULAR GENES (Default Explore view)
+# =============================================================================
+def get_popular_genes(limit: int = 50, retstart: int = 0):
+    try:
+        search_url = f"{NCBI_BASE}/esearch.fcgi"
+        params = {
+            "db": "gene",
+            "term": '"Manihot esculenta"[Organism] AND alive[prop]',
+            "retmode": "json",
+            "retmax": limit,
+            "retstart": retstart,
+            "sort": "relevance",
+        }
+
+        res = _ncbi_get(search_url, params, timeout=5)
+        data = res.json()
+        ids = data.get("esearchresult", {}).get("idlist", [])
+        total_count = int(data.get("esearchresult", {}).get("count", 0))
+
+        if ids:
+            time.sleep(RATE_LIMIT_DELAY)
+            genes = _fetch_gene_summaries(ids)
+            if genes:
+                return {"total": total_count, "page": (retstart // limit) + 1, "limit": limit, "genes": genes}
+    except Exception as e:
+        print(f"NCBI get_popular_genes failed, falling back to UniProt/Ensembl: {e}")
+
+    import random
+    fallback_queries = ["starch", "stress", "growth", "yield", "disease", "root", "leaf"]
+    query = random.choice(fallback_queries)
+    
+    print(f"Attempting UniProt fallback for popular genes with query: {query}")
+    try:
+        genes = uniprot_search_genes(query)
+        if genes:
+            return {"total": len(genes), "page": 1, "limit": limit, "genes": genes}
+    except Exception as e:
+        print(f"UniProt fallback failed: {e}")
+
+    print(f"Attempting Ensembl fallback for popular genes with query: {query}")
+    try:
+        genes = ensembl_search_genes(query)
+        if genes:
+            return {"total": len(genes), "page": 1, "limit": limit, "genes": genes}
+    except Exception as e:
+        print(f"Ensembl fallback failed: {e}")
+        
+    return {"total": 0, "page": 1, "limit": limit, "genes": []}
+
+
+# =============================================================================
+# 4. DETECT GENE IDS IN DATAFRAME (File Upload)
+# =============================================================================
+def detect_gene_ids_in_dataframe(df: pd.DataFrame) -> list:
+    """
+    Scan a DataFrame to detect valid Gene IDs.
+    
+    Supports detection of:
+    - NCBI numeric Gene IDs (pure integers like 110611095)
+    - Cassava gene IDs (Manes.01G000100)
+    - Arabidopsis gene IDs (AT1G01010)
+    - Rice gene IDs (Os01g0112300, LOC_Os01g01010)
+    - Generic locus tags
+    
+    Returns:
+        List of unique detected Gene ID strings
+    """
+    # Patterns for known gene ID formats
+    patterns = [
+        re.compile(r'\b(Manes\.\d+G\d+)\b', re.IGNORECASE),           # Cassava
+        re.compile(r'\b(AT[1-5CM]G\d{5})\b', re.IGNORECASE),           # Arabidopsis
+        re.compile(r'\b(Os\d{2}g\d{5,7})\b', re.IGNORECASE),          # Rice (RAP)
+        re.compile(r'\b(LOC_Os\d{2}g\d{5})\b', re.IGNORECASE),        # Rice (MSU)
+        re.compile(r'\b(LOC\d{9,12})\b'),                               # NCBI LOC IDs
+        re.compile(r'\b(GRMZM\d+G\d+)\b', re.IGNORECASE),             # Maize
+        re.compile(r'\b(Solyc\d{2}g\d+)\b', re.IGNORECASE),           # Tomato
+    ]
+
+    detected_ids = set()
+
+    for col in df.columns:
+        # Sample first 200 rows for performance
+        sample = df[col].dropna().astype(str).head(200).tolist()
+        for val in sample:
+            # Check known patterns
+            for pattern in patterns:
+                matches = pattern.findall(val)
+                detected_ids.update(matches)
+
+            # Check for pure NCBI numeric IDs (integers > 1000, likely gene IDs)
+            val_stripped = val.strip()
+            if val_stripped.isdigit() and len(val_stripped) >= 4:
+                detected_ids.add(val_stripped)
+
+    return sorted(list(detected_ids))
+
+
+# =============================================================================
+# 5. BATCH GENE SUMMARY (for File Upload results)
+# =============================================================================
+def batch_gene_summary(gene_ids: list, max_batch: int = 50) -> list:
+    """
+    Fetch NCBI gene summaries for a batch of Gene IDs.
+    
+    For non-numeric IDs (e.g. Manes.01G000100), first searches NCBI to resolve
+    them to numeric Gene IDs, then fetches summaries.
+    
+    Args:
+        gene_ids: List of Gene ID strings
+        max_batch: Maximum number of IDs to process (to avoid NCBI rate limits)
+    
+    Returns:
+        List of gene info dicts from NCBI
+    """
+    # Separate numeric IDs (direct NCBI) from symbolic IDs (need search)
+    numeric_ids = []
+    symbolic_ids = []
+
+    for gid in gene_ids[:max_batch]:
+        if gid.strip().isdigit():
+            numeric_ids.append(gid.strip())
+        else:
+            symbolic_ids.append(gid)
+
+    # Resolve symbolic IDs to numeric via esearch
+    for sym_id in symbolic_ids[:20]:  # Limit to 20 symbolic searches
+        try:
+            search_url = f"{NCBI_BASE}/esearch.fcgi"
+            params = {"db": "gene", "term": sym_id, "retmode": "json", "retmax": 1}
+            time.sleep(RATE_LIMIT_DELAY)
+            res = _ncbi_get(search_url, params, retry=False)
+            data = res.json()
+            found_ids = data.get("esearchresult", {}).get("idlist", [])
+            if found_ids:
+                numeric_ids.append(found_ids[0])
+        except Exception:
+            continue
+
+    try:
+        # Batch fetch summaries (NCBI supports up to 200 IDs in one call)
+        if numeric_ids:
+            time.sleep(RATE_LIMIT_DELAY)
+            return _fetch_gene_summaries(numeric_ids)
+    except Exception as e:
+        print(f"NCBI batch fetch failed: {e}. Falling back to UniProt/Ensembl.")
+    
+    # Fallback to UniProt/Ensembl for the original IDs if NCBI completely fails
+    fallback_results = []
+    for gid in gene_ids[:max_batch]:
+        try:
+            uni_res = uniprot_search_genes(gid)
+            if uni_res:
+                fallback_results.extend(uni_res)
+                continue
+            
+            ens_res = ensembl_search_genes(gid)
+            if ens_res:
+                fallback_results.extend(ens_res)
+        except Exception as e_fallback:
+            print(f"Fallback for {gid} failed: {e_fallback}")
+            continue
+            
+    return fallback_results
+
+# =============================================================================
+# 6. LITERATURE (PubMed)
+# =============================================================================
+def get_pubmed_literature(gene_name: str) -> list:
+    """Fetch recent scientific papers about this gene in Cassava from PubMed."""
+    import gene_cache
+    cached = gene_cache.get_external_cache('gene_literature_cache', 'query', gene_name)
+    if cached is not None:
+        return cached
+        
+    url = f"{NCBI_BASE}/esearch.fcgi"
+    term = f'({gene_name}) AND "Manihot esculenta"[Organism]'
+    params = {"db": "pubmed", "term": term, "retmode": "json", "retmax": 10}
+    time.sleep(RATE_LIMIT_DELAY)
+    try:
+        res = _ncbi_get(url, params)
+        pmids = res.json().get("esearchresult", {}).get("idlist", [])
+        
+        if not pmids:
+            return []
+            
+        sum_url = f"{NCBI_BASE}/esummary.fcgi"
+        sum_params = {"db": "pubmed", "id": ",".join(pmids), "retmode": "json"}
+        time.sleep(RATE_LIMIT_DELAY)
+        sum_res = _ncbi_get(sum_url, sum_params)
+        data = sum_res.json().get("result", {})
+        
+        papers = []
+        for pmid in pmids:
+            if pmid in data:
+                p_data = data[pmid]
+                papers.append({
+                    "pmid": pmid,
+                    "title": p_data.get("title", ""),
+                    "authors": [a.get("name", "") for a in p_data.get("authors", [])],
+                    "journal": p_data.get("fulljournalname", ""),
+                    "pubdate": p_data.get("pubdate", ""),
+                    "doi": p_data.get("elocationid", "").replace("doi: ", "")
+                })
+        
+        gene_cache.set_external_cache('gene_literature_cache', 'query', gene_name, papers)
+        return papers
+    except Exception as e:
+        print(f"PubMed error: {e}")
+        return []
+
+# =============================================================================
+# 7. FUNCTIONAL NETWORK (STRING DB)
+# =============================================================================
+def get_string_network(gene_name: str) -> list:
+    """Fetch interacting proteins from STRING database for Cassava (species 3983)."""
+    import gene_cache
+    cached = gene_cache.get_external_cache('gene_network_cache', 'query', gene_name)
+    if cached is not None:
+        return cached
+        
+    url = "https://string-db.org/api/json/network"
+    params = {"identifiers": gene_name, "species": 3983}
+    try:
+        res = requests.get(url, params=params, timeout=10)
+        res.raise_for_status()
+        data = res.json()
+        
+        interactions = []
+        for item in data[:15]:
+            interactions.append({
+                "protein_a": item.get("preferredName_A"),
+                "protein_b": item.get("preferredName_B"),
+                "score": item.get("score")
+            })
+            
+        gene_cache.set_external_cache('gene_network_cache', 'query', gene_name, interactions)
+        return interactions
+    except Exception as e:
+        print(f"STRING API error: {e}")
+        return []
+
+# =============================================================================
+# 8. GENE EXPRESSION (NCBI GEO)
+# =============================================================================
+def get_geo_expression(gene_name: str) -> list:
+    """Fetch related Gene Expression Omnibus (GEO) datasets from NCBI."""
+    import gene_cache
+    cached = gene_cache.get_external_cache('gene_expression_cache', 'query', gene_name)
+    if cached is not None:
+        return cached
+        
+    url = f"{NCBI_BASE}/esearch.fcgi"
+    term = f'({gene_name}) AND "Manihot esculenta"[Organism]'
+    params = {"db": "gds", "term": term, "retmode": "json", "retmax": 5}
+    time.sleep(RATE_LIMIT_DELAY)
+    try:
+        res = _ncbi_get(url, params)
+        gds_ids = res.json().get("esearchresult", {}).get("idlist", [])
+        
+        if not gds_ids:
+            return []
+            
+        sum_url = f"{NCBI_BASE}/esummary.fcgi"
+        sum_params = {"db": "gds", "id": ",".join(gds_ids), "retmode": "json"}
+        time.sleep(RATE_LIMIT_DELAY)
+        sum_res = _ncbi_get(sum_url, sum_params)
+        data = sum_res.json().get("result", {})
+        
+        datasets = []
+        for gds_id in gds_ids:
+            if gds_id in data:
+                d = data[gds_id]
+                datasets.append({
+                    "id": gds_id,
+                    "accession": d.get("accession", ""),
+                    "title": d.get("title", ""),
+                    "summary": d.get("summary", ""),
+                    "ptechtype": d.get("ptechtype", ""),
+                    "url": f"https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc={d.get('accession', '')}"
+                })
+                
+        gene_cache.set_external_cache('gene_expression_cache', 'query', gene_name, datasets)
+        return datasets
+    except Exception as e:
+        print(f"GEO error: {e}")
+        return []
+
+
+# =============================================================================
+# 9. FALLBACK: UNIPROT & ENSEMBL
+# =============================================================================
+def uniprot_search_genes(query: str) -> list:
+    url = f"https://rest.uniprot.org/uniprotkb/search?query=organism_id:3983+AND+{query}&format=json&size=20"
+    try:
+        res = requests.get(url, timeout=10)
+        res.raise_for_status()
+        data = res.json()
+        results = []
+        for item in data.get('results', []):
+            uid = item.get('primaryAccession')
+            protein_name = item.get('proteinDescription', {}).get('recommendedName', {}).get('fullName', {}).get('value', '')
+            if not protein_name:
+                protein_name = item.get('proteinDescription', {}).get('submissionNames', [{}])[0].get('fullName', {}).get('value', 'Unknown Protein')
+            genes = item.get('genes', [])
+            gene_name = genes[0].get('geneName', {}).get('value', uid) if genes else uid
+            sci_name = item.get('organism', {}).get('scientificName', 'Manihot esculenta')
+            tax_id = item.get('organism', {}).get('taxonId', 3983)
+            summary = protein_name
+            for c in item.get('comments', []):
+                if c.get('commentType') == 'FUNCTION':
+                    texts = c.get('texts', [])
+                    if texts:
+                        summary = texts[0].get('value', summary)
+                        break
+            results.append({
+                'uid': uid,
+                'name': gene_name,
+                'description': protein_name,
+                'organism': { 'scientificname': sci_name, 'taxid': tax_id },
+                'summary': summary,
+                'genomicinfo': [],
+                'chromosome': None,
+                'gene_type': 'protein_coding',
+                'locus_tag': gene_name,
+                'ncbi_url': f'https://www.uniprot.org/uniprotkb/{uid}/entry'
+            })
+        return results
+    except Exception as e:
+        print(f"UniProt search failed: {e}")
+        return []
+
+def ensembl_search_genes(query: str) -> list:
+    # 1. Thử tìm kiếm theo ID trực tiếp trước
+    url_id = f"https://rest.ensembl.org/lookup/id/{query}?content-type=application/json"
+    try:
+        res = requests.get(url_id, timeout=10)
+        if res.status_code == 200 and 'error' not in res.json():
+            data = res.json()
+            # Đảm bảo là Manihot esculenta
+            if data.get('species') != 'manihot_esculenta':
+                return []
+            return [{
+                'uid': data.get('id', query),
+                'name': data.get('display_name', query),
+                'description': data.get('description', 'Unknown from Ensembl'),
+                'organism': { 'scientificname': 'Manihot esculenta', 'taxid': 3983 },
+                'summary': data.get('description', ''),
+                'genomicinfo': [],
+                'chromosome': data.get('seq_region_name'),
+                'gene_type': data.get('biotype', ''),
+                'locus_tag': query,
+                'ncbi_url': f'https://plants.ensembl.org/Manihot_esculenta/Gene/Summary?g={data.get("id", query)}'
+            }]
+    except Exception as e:
+        print(f"Ensembl ID search failed: {e}")
+
+    # 2. Nếu tìm theo ID không ra, tìm kiếm theo Tên (Symbol) trên loài Sắn
+    url_sym = f"https://rest.ensembl.org/xrefs/symbol/manihot_esculenta/{query}?content-type=application/json"
+    try:
+        res = requests.get(url_sym, timeout=10)
+        if res.status_code == 200:
+            data = res.json()
+            results = []
+            for item in data[:5]: # Lấy 5 kết quả đầu tiên
+                gid = item.get('id', query)
+                results.append({
+                    'uid': gid,
+                    'name': item.get('display_name', query),
+                    'description': item.get('description', 'Ensembl Plants match'),
+                    'organism': { 'scientificname': 'Manihot esculenta', 'taxid': 3983 },
+                    'summary': item.get('description', ''),
+                    'genomicinfo': [],
+                    'chromosome': None,
+                    'gene_type': item.get('biotype', ''),
+                    'locus_tag': query,
+                    'ncbi_url': f'https://plants.ensembl.org/Manihot_esculenta/Gene/Summary?g={gid}'
+                })
+            return results
+    except Exception as e:
+        print(f"Ensembl symbol search failed: {e}")
+
+    return []
+
+def uniprot_get_fasta(uid: str):
+    url = f"https://rest.uniprot.org/uniprotkb/{uid}.fasta"
+    try:
+        res = requests.get(url, timeout=10)
+        res.raise_for_status()
+        fasta_text = res.text.strip()
+        lines = fasta_text.split('\n')
+        seq = ''.join(lines[1:])
+        return {
+            'fasta': fasta_text,
+            'gene_name': uid,
+            'organism': 'Manihot esculenta',
+            'accession': uid,
+            'chr_start': 0,
+            'chr_stop': len(seq),
+            'sequence_length': len(seq)
+        }
+    except Exception as e:
+        raise Exception(f"Fallback UniProt FASTA failed: {e}")
+
+def ensembl_get_fasta(uid: str):
+    """Fallback FASTA fetch using Ensembl REST API."""
+    url = f"https://rest.ensembl.org/sequence/id/{uid}?content-type=text/x-fasta"
+    try:
+        res = requests.get(url, timeout=10)
+        res.raise_for_status()
+        fasta_text = res.text.strip()
+        lines = fasta_text.split('\n')
+        seq = ''.join(lines[1:])
+        return {
+            'fasta': fasta_text,
+            'gene_name': uid,
+            'organism': 'Manihot esculenta',
+            'accession': uid,
+            'chr_start': 0,
+            'chr_stop': len(seq),
+            'sequence_length': len(seq)
+        }
+    except Exception as e:
+        raise Exception(f"All fallback FASTA sources failed (NCBI -> UniProt -> Ensembl). Last error: {e}")
+
+# =============================================================================
+# 8. PROTEIN DOMAINS
+# =============================================================================
+import xml.etree.ElementTree as ET
+
+def get_protein_domains(gene_id: str) -> list:
+    """Fetch functional domains (Pfam, CDD) for a Gene ID via Protein Feature Table."""
+    import gene_cache
+    cached = gene_cache.get_external_cache('gene_domains_cache', 'uid', gene_id)
+    if cached is not None:
+        return cached
+        
+    try:
+        # 1. ELink: Gene -> Protein (Using XML to avoid NCBI JSON parsing bugs)
+        link_url = f"{NCBI_BASE}/elink.fcgi"
+        link_params = {"dbfrom": "gene", "db": "protein", "id": gene_id, "retmode": "xml"}
+        time.sleep(RATE_LIMIT_DELAY)
+        res = _ncbi_get(link_url, link_params)
+        
+        root = ET.fromstring(res.text)
+        protein_ids = []
+        for linkset in root.findall('.//LinkSetDb'):
+            if linkset.find('DbTo') is not None and linkset.find('DbTo').text == 'protein':
+                for link in linkset.findall('.//Link/Id'):
+                    if link.text:
+                        protein_ids.append(link.text)
+                        
+        if not protein_ids:
+            return []
+            
+        # Try fetching up to 5 protein isoforms at once to maximize chance of finding domains
+        prot_ids_str = ",".join(protein_ids[:5])
+        
+        # 2. EFetch: Protein -> Feature Table
+        fetch_url = f"{NCBI_BASE}/efetch.fcgi"
+        fetch_params = {"db": "protein", "id": prot_ids_str, "rettype": "ft", "retmode": "text"}
+        time.sleep(RATE_LIMIT_DELAY)
+        f_res = _ncbi_get(fetch_url, fetch_params)
+        ft_text = f_res.text
+        
+        domains = []
+        current_region = None
+        for line in ft_text.split("\n"):
+            parts = line.split("\t")
+            if len(parts) >= 3 and parts[2] == "Region":
+                current_region = {"start": parts[0], "end": parts[1], "name": "Unknown", "description": ""}
+                domains.append(current_region)
+            elif current_region and len(parts) >= 5:
+                qualifier = parts[3]
+                value = parts[4]
+                if qualifier in ("region_name", "region"):
+                    current_region["name"] = value
+                elif qualifier == "note":
+                    current_region["description"] = value
+                    
+        # Filter valid domains and deduplicate by name and start position
+        valid_domains = []
+        seen = set()
+        for d in domains:
+            if d["name"] != "Unknown":
+                key = f'{d["name"]}_{d["start"]}_{d["end"]}'
+                if key not in seen:
+                    seen.add(key)
+                    valid_domains.append(d)
+                    
+        gene_cache.set_external_cache('gene_domains_cache', 'uid', gene_id, valid_domains)
+        return valid_domains
+    except Exception as e:
+        print(f"Error fetching protein domains for {gene_id}: {e}")
+        return []

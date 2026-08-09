@@ -1,0 +1,222 @@
+export const cassavaDiseases = [
+  {
+    id: 1,
+    name: "Khảm lá sắn (CMD)",
+    scientificName: "Cassava Mosaic Disease",
+    category: "Vi-rút",
+    pathogen: "Sri Lankan Cassava Mosaic Virus (SLCMV)",
+    symptoms: "Triệu chứng đặc trưng là các đốm vàng hoặc khảm vàng xen kẽ với vùng xanh bình thường trên lá. Lá bị biến dạng, nhăn nheo, teo tóp và cuốn lại. Kích thước lá giảm đi đáng kể. Cây chậm phát triển, lùn còi, năng suất củ và tinh bột giảm mạnh (từ 20-90%).",
+    epidemiology: "Bệnh lây lan qua hai con đường chính: do côn trùng môi giới (Bọ phấn trắng - Bemisia tabaci) chích hút truyền vi-rút từ cây bệnh sang cây khỏe; và do con người sử dụng hom giống lấy từ cây đã nhiễm bệnh. Bệnh phát sinh mạnh vào mùa khô, nhiệt độ cao.",
+    management: "Sử dụng giống kháng/chống chịu (KM 7, HN 3, HN 5). Nhổ bỏ và tiêu hủy triệt để cây bệnh ngay khi phát hiện. Tuyệt đối không dùng hom từ ruộng đã nhiễm bệnh. Quản lý quần thể bọ phấn trắng bằng thuốc BVTV sinh học hoặc luân canh cây trồng.",
+    image: ""
+  },
+  {
+    id: 2,
+    name: "Sọc nâu sắn (CBSD)",
+    scientificName: "Cassava Brown Streak Disease",
+    category: "Vi-rút",
+    pathogen: "Cassava brown streak virus (CBSV)",
+    symptoms: "Lá xuất hiện các sọc hoặc đốm vàng dọc theo gân phụ nhưng lá không bị biến dạng, dễ nhầm với thiếu hụt dinh dưỡng. Thân xuất hiện các vệt nâu hoặc đen (sọc nâu). Củ bị hoại tử, lõi củ có màu nâu đen, xốp và nứt nẻ, không thể sử dụng hay chế biến.",
+    epidemiology: "Lây truyền qua hom giống nhiễm bệnh và lây qua bọ phấn trắng. Bệnh cực kỳ nguy hiểm vì triệu chứng trên lá có thể biến mất ở giai đoạn trưởng thành, khiến nông dân khó phát hiện cho đến khi nhổ củ lên mới thấy bị hỏng hoàn toàn.",
+    management: "Thiết lập hệ thống nhân giống sạch bệnh có chứng nhận. Lai tạo gen kháng từ các dòng sắn hoang dã. Vệ sinh nông cụ sát khuẩn khi cắt hom. Trồng xen canh để giảm sự di chuyển của bọ phấn trắng.",
+    image: ""
+  },
+  {
+    id: 3,
+    name: "Chổi rồng (Witches' Broom)",
+    scientificName: "Phytoplasma disease",
+    category: "Vi khuẩn (Phytoplasma)",
+    pathogen: "Candidatus Phytoplasma aurantifolia",
+    symptoms: "Thân cây đâm ra rất nhiều chồi nách, các chồi này ngắn, lá nhỏ xíu và xếp xít nhau tạo thành hình dáng như cái chổi rồng. Lóng thân cực ngắn. Cây suy yếu, củ không phình to được hoặc rễ hoàn toàn không tạo củ.",
+    epidemiology: "Lây qua côn trùng môi giới là rầy lá (Leafhoppers) và qua việc nhân giống bằng hom. Bệnh lan rộng cục bộ theo hướng gió và vùng sinh thái.",
+    management: "Nhổ bỏ và tiêu hủy toàn bộ tàn dư cây bệnh. Không sử dụng thuốc trừ cỏ nhóm 2,4-D vì đôi khi triệu chứng nhiễm độc 2,4-D rất dễ nhầm lẫn với chổi rồng. Chọn hom sạch bệnh, luân canh với các cây họ đậu.",
+    image: ""
+  },
+  {
+    id: 4,
+    name: "Bạc lá vi khuẩn (CBB)",
+    scientificName: "Cassava Bacterial Blight",
+    category: "Vi khuẩn",
+    pathogen: "Xanthomonas axonopodis pv. manihotis",
+    symptoms: "Bắt đầu bằng các đốm úng nước (nhìn như giọt dầu) trên lá. Các đốm này lan rộng, làm lá cháy khô (bạc lá) và rụng sớm. Cuống lá rủ xuống nhưng vẫn dính vào thân. Nhựa vi khuẩn màu vàng đục ứa ra từ cuống lá và thân. Ngọn cây héo rũ, chết ngược (die-back).",
+    epidemiology: "Phát triển cực kỳ ác liệt trong mùa mưa dầm, độ ẩm không khí >90%, nhiệt độ 25-30 độ C. Lây lan qua nước mưa bắn tóe, gió, nông cụ bị nhiễm, hoặc côn trùng cọ xát. Vi khuẩn tồn tại trong rác thải nông nghiệp trên đồng ruộng.",
+    management: "Sử dụng giống sạch bệnh. Xử lý hom bằng dung dịch nước nóng 50 độ C trong 10-15 phút. Dọn sạch và đốt tàn dư cây bệnh. Luân canh cây lúa hoặc ngô ít nhất 6 tháng để ngắt chu kỳ sinh học của vi khuẩn.",
+    image: ""
+  },
+  {
+    id: 5,
+    name: "Đốm nâu lá sắn (Brown Leaf Spot)",
+    scientificName: "Cercospora henningsii",
+    category: "Nấm",
+    pathogen: "Passalora henningsii",
+    symptoms: "Lá già (phía dưới gốc) xuất hiện các đốm tròn màu nâu có viền rõ rệt, kích thước từ 3-15mm. Ở giữa đốm đôi khi có màu xám tro. Khi bệnh nặng, các đốm liên kết lại làm lá chuyển vàng, khô và rụng sớm hàng loạt, làm giảm sinh khối quang hợp.",
+    epidemiology: "Nấm phát triển mạnh vào mùa mưa ẩm ướt nhiệt đới. Bào tử nấm lây lan nhờ gió và nước mưa. Mật độ trồng quá dày, thiếu thông thoáng sẽ kích thích nấm bùng phát.",
+    management: "Đảm bảo khoảng cách trồng hợp lý (0.8m x 1m). Thường bệnh không gây giảm năng suất quá nghiêm trọng nên ít khi cần dùng thuốc hóa học. Nếu bùng phát, có thể phun thuốc gốc Đồng (Copper) hoặc Mancozeb.",
+    image: ""
+  },
+  {
+    id: 6,
+    name: "Đốm trắng lá sắn (White Leaf Spot)",
+    scientificName: "Cercospora caribaea",
+    category: "Nấm",
+    pathogen: "Phaeoramularia manihotis",
+    symptoms: "Các đốm tròn nhỏ hơn đốm nâu (1-5mm), có tâm màu trắng và viền đỏ tím hoặc nâu đậm. Mặt dưới của đốm có thể thấy tơ nấm màu xám nhạt. Lá bị nhiễm nặng sẽ vàng ố và rụng cục bộ.",
+    epidemiology: "Phát triển mạnh ở vùng cao, nơi có độ ẩm cao và sương mù, nhiệt độ mát mẻ (20-25 độ C).",
+    management: "Không yêu cầu biện pháp kiểm soát triệt để vì không gây thiệt hại nặng đến kinh tế. Tránh trồng sắn quá rậm rạp ở vùng trũng sương.",
+    image: ""
+  },
+  {
+    id: 7,
+    name: "Thán thư (Anthracnose)",
+    scientificName: "Cassava Anthracnose Disease",
+    category: "Nấm",
+    pathogen: "Colletotrichum gloeosporioides f. sp. manihotis",
+    symptoms: "Xuất hiện các đốm thối loét sẫm màu trên phần thân non và cuống lá. Các vết loét này hình ô-van, lõm sâu, có thể ứa nhựa trong suốt. Thân cây bị gãy ngang tại các vết loét này nếu có gió. Ở lá, tạo thành các đốm cháy hoại tử làm rách lá.",
+    epidemiology: "Nấm xâm nhập chủ yếu qua vết thương cơ giới (do xước, hoặc do rệp sáp chích hút). Phát triển mạnh ở nơi có sương ẩm, mưa kéo dài liên tục nhiều ngày.",
+    management: "Diệt trừ côn trùng chích hút (đặc biệt rệp sáp) vì chúng là tác nhân mở đường cho nấm thán thư xâm nhập. Đốt các thân cây bị gãy. Phun thuốc trừ nấm gốc Propineb hoặc Azoxystrobin.",
+    image: ""
+  },
+  {
+    id: 8,
+    name: "Thối rễ do nấm (Root Rot)",
+    scientificName: "Cassava Root Rot",
+    category: "Nấm",
+    pathogen: "Phytophthora spp., Fusarium spp., Pythium spp.",
+    symptoms: "Bệnh tấn công trực tiếp vào củ. Củ đang phát triển bị thối mềm, bốc mùi chua nồng, tiết ra dịch nhớt (nếu do nấm vi khuẩn kết hợp) hoặc thối khô, xơ xác (do nấm Fusarium). Rễ chuyển sang màu nâu đen. Cây héo rũ từ dưới lên trên.",
+    epidemiology: "Xảy ra nghiêm trọng nhất ở những cánh đồng thoát nước kém, bị ngập úng hoặc đọng vũng sau các trận mưa lớn. Đất sét nặng làm tăng nguy cơ thối rễ.",
+    management: "Đánh luống cao, xẻ rãnh thoát nước sâu. Không trồng sắn trên đất dễ ngập úng. Xử lý đất bằng vôi bột và nấm đối kháng Trichoderma trước khi xuống giống.",
+    image: ""
+  },
+  {
+    id: 9,
+    name: "Rỉ sắt (Rust)",
+    scientificName: "Cassava Rust",
+    category: "Nấm",
+    pathogen: "Uromyces manihotis",
+    symptoms: "Mặt dưới lá xuất hiện vô số các mụn mủ nhỏ li ti màu cam, vàng gỉ sắt, hoặc nâu đỏ. Khi nấm bùng phát mạnh, bào tử nấm rụng lả tả như bụi phấn. Làm giảm mạnh chức năng quang hợp, cây rụng lá.",
+    epidemiology: "Phát triển nhanh trong điều kiện mát, ẩm ướt vào cuối mùa mưa hoặc mùa sương giá.",
+    management: "Nhặt bỏ lá mang mầm bệnh. Sử dụng thuốc bảo vệ thực vật đặc trị rỉ sắt thuộc nhóm Triazole (như Difenoconazole, Tebuconazole).",
+    image: ""
+  },
+  {
+    id: 10,
+    name: "Bệnh ghẻ thân (Super elongation disease)",
+    scientificName: "Sphaceloma manihoticola",
+    category: "Nấm",
+    pathogen: "Elsinoë brasiliensis",
+    symptoms: "Cây phát triển chiều cao đột biến, lóng thân vươn dài lêu nghêu, mảnh khảnh và cong vẹo. Thân, cuống lá, gân lá có vô số vết loét xù xì như bị ghẻ. Cây trở nên giòn, dễ gãy đứt, củ nhỏ li ti.",
+    epidemiology: "Bệnh lây lan mạnh ở Châu Mỹ và đang mở rộng, đặc biệt trong điều kiện mưa ẩm.",
+    management: "Dùng dao rựa hơ qua lửa hoặc sát trùng bằng cồn khi thu hoạch hom. Không dùng phần thân ngọn làm hom giống.",
+    image: ""
+  },
+  {
+    id: 11,
+    name: "Sâu đục thân (Stem borers)",
+    scientificName: "Chilomima clarkei",
+    category: "Côn trùng",
+    pathogen: "Sâu non của ngài đục thân",
+    symptoms: "Sâu non đục vào bên trong thân cây, ăn rỗng ruột. Tại vết đục có mùn cưa và phân sâu đùn ra ngoài, đôi khi có nhựa rỉ ra. Gió to làm cây bị gãy ngang đoạn thân bị đục rỗng. Ảnh hưởng nghiêm trọng tới chất lượng hom giống.",
+    epidemiology: "Phát triển mạnh vào giai đoạn giữa và cuối vụ. Sâu non ẩn mình rất sâu bên trong lóng cây.",
+    management: "Loại bỏ hoàn toàn các hom có dấu hiệu lỗ mọt đục. Thu gom và tiêu hủy thân tàn dư vụ trước. Không lạm dụng thuốc phun vì thuốc khó ngấm vào ruột thân cây.",
+    image: ""
+  },
+  {
+    id: 12,
+    name: "Rệp sáp bột hồng (Pink Mealybug)",
+    scientificName: "Phenacoccus manihoti",
+    category: "Côn trùng chích hút",
+    pathogen: "Rệp sáp bột hồng",
+    symptoms: "Tụ tập thành từng đám dày đặc trắng như tuyết (do phủ lớp sáp trắng) ở ngọn cây, nách lá. Chích hút nhựa cây làm chồi non xoăn tít lại (bunchy top). Rệp tiết ra chất mật ngọt (honeydew) làm nấm bồ hóng đen xì phát triển, ngăn cản quang hợp.",
+    epidemiology: "Bùng phát vô cùng mãnh liệt trong những tháng mùa khô, nắng nóng kéo dài. Gió phát tán rệp đi rất xa.",
+    management: "Biện pháp hiệu quả và bền vững nhất là thả ong ký sinh (Apoanagyrus lopezi) để kiểm soát sinh học. Phun thuốc trừ sâu có tính lưu dẫn mạnh khi rệp mới chớm xuất hiện ở giai đoạn nhộng mỏng vỏ.",
+    image: ""
+  },
+  {
+    id: 13,
+    name: "Nhện đỏ (Red spider mite)",
+    scientificName: "Tetranychus urticae / Mononychellus tanajoa",
+    category: "Côn trùng chích hút",
+    pathogen: "Nhện đỏ sắn",
+    symptoms: "Nhện đỏ (kích thước li ti <1mm) chích hút mặt dưới lá. Ban đầu lá xuất hiện các chấm vàng lấm tấm, sau đó lan ra làm toàn bộ lá chuyển sang vàng sạm, gỉ đồng, khô héo rụng lả tả. Cây trơ trụi chỉ còn thân.",
+    epidemiology: "Sinh sôi nảy nở cực kỳ khủng khiếp vào mùa khô hạn khốc liệt. Vòng đời rất ngắn (10-15 ngày) nên kháng thuốc BVTV rất nhanh.",
+    management: "Sử dụng dòng giống kháng nhện (có lông tơ dưới lá, ví dụ KM140). Bơm tưới phun sương để tăng độ ẩm bề mặt làm chết nhện. Luân phiên sử dụng các gốc thuốc đặc trị nhện (Abamectin, Propargite, Diafenthiuron).",
+    image: ""
+  },
+  {
+    id: 14,
+    name: "Bọ phấn trắng (Whitefly)",
+    scientificName: "Bemisia tabaci",
+    category: "Côn trùng chích hút",
+    pathogen: "Bọ phấn trắng",
+    symptoms: "Côn trùng nhỏ như hạt vừng, màu trắng, bay túa lên như bụi phấn khi chạm vào cây. Chích hút nhựa lá. Triệu chứng lớn nhất không phải do bọ hút nhựa, mà là bọ truyền virus khảm lá CMD.",
+    epidemiology: "Quần thể tăng mạnh ở giai đoạn sắn mọc mầm đến 4 tháng tuổi. Thích nghi rộng với mọi loại thời tiết.",
+    management: "Đây là mục tiêu chính trong quản lý bệnh khảm lá. Đặt bẫy dính màu vàng xung quanh ruộng. Phun thuốc trừ côn trùng nhóm Neonicotinoid (như Imidacloprid, Thiamethoxam).",
+    image: ""
+  },
+  {
+    id: 15,
+    name: "Bọ trĩ (Thrips)",
+    scientificName: "Scirtothrips spp.",
+    category: "Côn trùng chích hút",
+    pathogen: "Bọ trĩ",
+    symptoms: "Tấn công vào mô phân sinh ở chồi non và lá non mới nhú. Lá bị cắn gặm mô biến dạng, quăn queo, rìa lá bị cháy khô nâu. Cây lùn sịt, ra nhiều nhánh phụ li ti.",
+    epidemiology: "Phát triển rầm rộ vào lúc giao mùa, khí hậu oi bức, thiếu nước.",
+    management: "Tưới tiêu hợp lý để cây phát triển vượt qua giai đoạn nhạy cảm. Thường thiên địch tự nhiên đủ sức kiểm soát, hiếm khi cần thuốc hóa học trên sắn.",
+    image: ""
+  },
+  {
+    id: 16,
+    name: "Sừng hươu lá sắn (Hornworm)",
+    scientificName: "Erinnyis ello",
+    category: "Côn trùng",
+    pathogen: "Sâu khoang sừng hươu",
+    symptoms: "Sâu non khổng lồ (dài 8-10cm), trên lưng có một cái gai vươn lên như sừng hươu. Sức ăn kinh hoàng, một đàn sâu có thể gặm trụi sạch lá của cả sào sắn chỉ trong vòng 1-2 đêm, để lại những cành cây trơ trụi.",
+    epidemiology: "Bướm đêm cái bay đi tìm nơi đẻ trứng vào đầu mùa mưa. Ẩn nấp mặt dưới lá.",
+    management: "Nuôi và thả ong Trichogramma ký sinh vào trứng sâu. Phun chế phẩm sinh học vi khuẩn Bacillus thuringiensis (Bt) trị sâu rất hiệu quả mà không làm chết thiên địch.",
+    image: ""
+  },
+  {
+    id: 17,
+    name: "Bệnh thối thân (Stem rot)",
+    scientificName: "Diplodia spp.",
+    category: "Nấm",
+    pathogen: "Nấm hoại sinh và ký sinh",
+    symptoms: "Hom sắn sau khi cắm xuống đất bị nấm tấn công, thân hom chuyển đen, mục nát không thể nảy mầm (thối hom). Hoặc ở cây trưởng thành, rễ chết khô làm nấm lan lên gốc thân, thối đen bốc mùi hôi.",
+    epidemiology: "Hom bị xước sát, tổn thương nhiều trong quá trình vận chuyển. Đất quá ướt, bí khí.",
+    management: "Sát khuẩn dao chặt. Ngâm hom qua dung dịch nước vôi trong 2% hoặc thuốc trừ nấm (Benomyl) trước khi trồng. Để khô mủ 1-2 ngày trong bóng râm mới đem cắm.",
+    image: ""
+  },
+  {
+    id: 18,
+    name: "Thiếu Kẽm (Zinc Deficiency)",
+    scientificName: "Sinh lý dinh dưỡng",
+    category: "Dinh dưỡng",
+    pathogen: "Do thiếu hụt vi lượng Kẽm",
+    symptoms: "Các lá non ở ngọn bị mất màu xanh giữa các gân lá (chlorosis), tạo thành hiện tượng 'cháy mép' hoặc 'bạc đỉnh'. Lá nhỏ lại, hẹp, hình lưỡi liềm. Lóng ngọn rụt lại. Ảnh hưởng trực tiếp làm sắn không tạo củ hoặc củ rất còi cọc.",
+    epidemiology: "Cực kỳ phổ biến trên vùng đất đỏ Bazan, đất đá vôi (pH cao) nơi kẽm bị cố định trong đất và rễ không thể hấp thu.",
+    management: "Phun qua lá các loại phân bón lá chứa vi lượng Kẽm (Zinc chelate - Zn EDTA) hoặc kẽm sunfat. Bón phân chuồng ủ hoai để cải tạo độ màu mỡ của đất.",
+    image: ""
+  },
+  {
+    id: 19,
+    name: "Thiếu Kali (Potassium Deficiency)",
+    scientificName: "Sinh lý dinh dưỡng",
+    category: "Dinh dưỡng",
+    pathogen: "Thiếu hụt đa lượng Kali",
+    symptoms: "Mép và chóp lá của những lá dưới thấp bị chuyển sang màu vàng, sau đó cháy xém khô nâu (hoại tử). Phần cháy lan dần vào phía gân chính. Sắn bị sượng, lõi xốp, hàm lượng tinh bột cực thấp.",
+    epidemiology: "Sắn là cây 'ăn' rất nhiều Kali. Những ruộng canh tác liên tục nhiều vụ không bón bổ sung Kali sẽ cạn kiệt.",
+    management: "Bón lót và bón thúc đầy đủ phân Kali Clorua (KCl) đúng giai đoạn tạo củ (tháng thứ 3 - thứ 5). Bón tro bếp cũng là một cách bổ sung Kali hữu hiệu.",
+    image: ""
+  },
+  {
+    id: 20,
+    name: "Ngộ độc thuốc diệt cỏ (Herbicide injury)",
+    scientificName: "Tác động hóa học",
+    category: "Hóa học",
+    pathogen: "Con người / Hóa chất",
+    symptoms: "Lá biến dạng cực kỳ kỳ dị: nhăn nheo, thu hẹp, cong queo như sừng cừu, gân lá sưng to và gồ ghề. Cây đâm ra nhiều chồi bất thường (Rất dễ nhầm với bệnh chổi rồng hoặc vi-rút khảm).",
+    epidemiology: "Do nông dân sử dụng thuốc trừ cỏ lá rộng nhóm hormone (như 2,4-D, MCPA) phun quá gần cây sắn, hoặc phun khi gió to làm thuốc tạt vào lá sắn.",
+    management: "Tuân thủ nghiêm ngặt kỹ thuật sử dụng thuốc trừ cỏ. Dùng phễu chụp vòi phun khi phun cỏ giữa các hàng sắn. Nếu lỡ dính nhẹ, phun phân bón lá chứa Amino Acid để giải độc cho cây.",
+    image: ""
+  }
+];
