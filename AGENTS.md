@@ -25,3 +25,8 @@ No automated test runner or coverage threshold is currently configured. Before o
 ## Commit & Pull Request Guidelines
 
 Use short, imperative, title-case commit subjects consistent with history, such as `Add gene search cache` or `Fix API deployment path`. Keep each commit focused. Pull requests should explain the user-visible and API/data impact, link the relevant issue when one exists, list validation commands, and include screenshots for UI changes. Do not commit `.env` files, database files, credentials, or generated build output; use environment variables for deployment secrets and restrict `ALLOWED_ORIGINS` outside local development.
+
+## Automatic Git Synchronization
+
+Always automatically stage, commit, and push changes to GitHub (`origin main`) after modifying files, implementing new features, fixing bugs, or upgrading the application during a task. Do not wait for the user to prompt for a commit/push. Verify that the working directory is clean and pushed before concluding the task.
+
