@@ -66,6 +66,8 @@ def get_gene_fasta(gene_id: str):
         raise HTTPException(status_code=500, detail=str(e))
 
 @router.get("/{gene_id}/analyze")
+@router.get("/ncbi/{gene_id}")
+@router.get("/{gene_id}/ncbi")
 def analyze_gene_sequence(gene_id: str):
     try:
         fasta_data = ncbi_service.get_fasta(gene_id)
@@ -146,6 +148,7 @@ def get_expression(gene_name: str):
     return ncbi_service.get_geo_expression(gene_name)
 
 @router.get("/{gene_id}/domains")
+@router.get("/domains/{gene_id}")
 def get_domains(gene_id: str):
     return ncbi_service.get_protein_domains(gene_id)
 
