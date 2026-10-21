@@ -3,8 +3,9 @@ import os
 import re
 
 def preprocess_genes():
-    input_file = r"c:\Users\Admin\OneDrive\Documents\ĐATN\data\cassava_all_genes.csv"
-    output_file = r"c:\Users\Admin\OneDrive\Documents\ĐATN\data\cassava_all_genes_cleaned.csv"
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    input_file = os.path.join(base_dir, "data", "cassava_all_genes.csv")
+    output_file = os.path.join(base_dir, "data", "cassava_all_genes_cleaned.csv")
     
     if not os.path.exists(input_file):
         print(f"Error: {input_file} not found.")

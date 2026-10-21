@@ -9,7 +9,8 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 import gene_cache
 
 def import_csv_to_db():
-    csv_file = r"c:\Users\Admin\OneDrive\Documents\ĐATN\data\cassava_all_genes_cleaned.csv"
+    base_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+    csv_file = os.path.join(base_dir, "data", "cassava_all_genes_cleaned.csv")
     if not os.path.exists(csv_file):
         print(f"Error: Could not find file {csv_file}")
         return
@@ -28,22 +29,27 @@ def import_csv_to_db():
             if not uid:
                 continue
                 
+            name = row.get("Name", "")
+            desc = row.get("Description", "")
+            chrom = row.get("Chromosome", "")
+            locus = row.get("Locus Tag", name)
             summary = {
                 "uid": uid,
-                "name": row.get("Name", ""),
-                "description": row.get("Description", ""),
+                "name": name,
+                "description": desc,
                 "organism": "Manihot esculenta",
-                "chromosome": row.get("Chromosome", "")
+                "chromosome": chrom,
+                "locus_tag": locus
             }
             
-            records_to_insert.append((uid, json.dumps(summary)))
+            records_to_insert.append((uid, name, desc, chrom, locus, json.dumps(summary)))
             count += 1
             
             # Batch commit every 10000 records
             if len(records_to_insert) >= 10000:
                 cursor.executemany('''
-                    INSERT OR REPLACE INTO gene_summary_cache (uid, data_json, timestamp) 
-                    VALUES (?, ?, CURRENT_TIMESTAMP)
+                    INSERT OR REPLACE INTO gene_summary_cache (uid, name, description, chromosome, locus_tag, data_json, timestamp) 
+                    VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
                 ''', records_to_insert)
                 records_to_insert = []
                 print(f"Imported {count} records...")
@@ -51,8 +57,8 @@ def import_csv_to_db():
     # Insert remaining records
     if records_to_insert:
         cursor.executemany('''
-            INSERT OR REPLACE INTO gene_summary_cache (uid, data_json, timestamp) 
-            VALUES (?, ?, CURRENT_TIMESTAMP)
+            INSERT OR REPLACE INTO gene_summary_cache (uid, name, description, chromosome, locus_tag, data_json, timestamp) 
+            VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
         ''', records_to_insert)
         
     conn.commit()

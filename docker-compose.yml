@@ -1,0 +1,80 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database Cluster
+  postgres:
+    image: postgres:16-alpine
+    container_name: cassava_postgres
+    restart: always
+    environment:
+      POSTGRES_DB: "${POSTGRES_DB:-cassava_db}"
+      POSTGRES_USER: "${POSTGRES_USER:-cassava_user}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    expose:
+      - "5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Redis Ultrafast Cache
+  redis:
+    image: redis:7-alpine
+    container_name: cassava_redis
+    restart: always
+    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
+    expose:
+      - "6379"
+    volumes:
+      - redis_data:/data
+
+  # 3. Backend FastAPI + Gunicorn Multi-Worker Cluster
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: cassava_backend
+    restart: always
+    environment:
+      ENV: production
+      DATABASE_URL: "postgresql://${POSTGRES_USER:-cassava_user}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-cassava_db}"
+      REDIS_URL: redis://redis:6379/0
+      WORKERS: "5"
+      DB_POOL_SIZE: "20"
+      DB_MAX_OVERFLOW: "30"
+      ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:?Set ALLOWED_ORIGINS in .env}"
+      JWT_SECRET_KEY: "${JWT_SECRET_KEY:?Set JWT_SECRET_KEY in .env}"
+      GEMINI_API_KEY: "${GEMINI_API_KEY:?Set GEMINI_API_KEY in .env}"
+      SMTP_HOST: "${SMTP_HOST:-}"
+      SMTP_PORT: "${SMTP_PORT:-587}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    volumes:
+      - ./backend/data:/app/data
+    expose:
+      - "8000"
+
+  # 4. Nginx Production Load Balancer & Frontend Host
+  nginx:
+    image: nginx:alpine
+    container_name: cassava_nginx
+    restart: always
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./frontend/dist:/usr/share/nginx/html:ro
+    depends_on:
+      - backend
+
+volumes:
+  postgres_data:
+  redis_data:

@@ -1,25 +1,62 @@
+import os
+
+import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import uvicorn
 
-from api.routers import genes, chat, workspace
+from api.routers import genes, chat, workspace, auth
 from db.database import Base, engine
+from anyio import CapacityLimiter
+from anyio.lowlevel import RunVar
 
 # Create SQLite tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(title="Cassava Hub AI API - Refactored")
 
-# Configure CORS so the React frontend can communicate with this backend
+ENVIRONMENT = os.getenv("ENV", "development").strip().lower()
+DEVELOPMENT_ORIGINS = {
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+}
+
+
+def get_allowed_origins() -> list[str]:
+    configured_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
+
+    if not configured_origins:
+        if ENVIRONMENT == "production":
+            raise RuntimeError(
+                "ALLOWED_ORIGINS must be set when ENV=production. "
+                "Use a comma-separated list of trusted frontend origins."
+            )
+        return sorted(DEVELOPMENT_ORIGINS)
+
+    origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",") if origin.strip()]
+    if not origins or "*" in origins:
+        raise RuntimeError("ALLOWED_ORIGINS must contain explicit trusted origins, never '*'.")
+
+    return origins
+
+@app.on_event("startup")
+def startup():
+    # Tăng giới hạn Threadpool mặc định từ 40 lên 200/Worker để xử lý I/O đồng bộ (NCBI/Requests)
+    RunVar("_default_thread_limiter").set(CapacityLimiter(200))
+
+# Only explicitly trusted frontend origins can access the API.
+origins = get_allowed_origins()
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"], # In production, replace with the frontend's actual URL
+    allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 # Include Routers
+app.include_router(auth.router)
 app.include_router(genes.router)
 app.include_router(chat.router)
 app.include_router(workspace.router)
@@ -33,4 +70,5 @@ def get_status():
     return {"status": "ok", "service": "Cassava Hub Backend"}
 
 if __name__ == "__main__":
-    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=True)
+    is_dev = ENVIRONMENT == "development"
+    uvicorn.run("main:app", host="0.0.0.0", port=8000, reload=is_dev)

@@ -2,13 +2,16 @@ import { useState, useRef, useEffect } from "react";
 import { Outlet, Link, useLocation } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion, AnimatePresence } from "framer-motion";
-import { RiLeafFill, RiMailFill, RiPhoneFill, RiFacebookCircleFill, RiTwitterXFill, RiLinkedinFill, RiYoutubeFill, RiArrowDownSLine } from "react-icons/ri";
+import { RiLeafFill, RiMailFill, RiPhoneFill, RiFacebookCircleFill, RiTwitterXFill, RiLinkedinFill, RiYoutubeFill, RiArrowDownSLine, RiMenu3Fill, RiCloseFill } from "react-icons/ri";
+import { useAuth } from "../../providers/AuthProvider";
 
 export default function Layout() {
   const location = useLocation();
   const { t, i18n } = useTranslation();
+  const { user, logout } = useAuth();
 
   const [isLangOpen, setIsLangOpen] = useState(false);
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const langRef = useRef(null);
 
@@ -58,11 +61,21 @@ export default function Layout() {
     <div className="min-h-screen relative font-sans flex flex-col global-bg">
       {/* Header */}
       <header className="absolute left-0 right-0 z-50 flex justify-center px-4 top-6">
-        <div className="flex items-center justify-between w-full max-w-[1920px] bg-white/95 backdrop-blur-md rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.08)] px-8 py-3 border border-white/20">
-          <Link to="/" className="text-2xl font-black text-primary tracking-wider flex items-center gap-2">
-            <RiLeafFill className="w-7 h-7" />
-            CASSAVA HUB
+        <div className="flex items-center justify-between w-full max-w-[1920px] bg-white/95 backdrop-blur-md rounded-full shadow-[0_8px_30px_rgb(0,0,0,0.08)] px-5 md:px-8 py-3 border border-white/20">
+          <Link to="/" className="text-xl md:text-2xl font-black text-primary tracking-wider flex items-center gap-2">
+            <RiLeafFill className="w-6 h-6 md:w-7 md:h-7" />
+            <span className="hidden sm:inline">CASSAVA HUB</span>
           </Link>
+          
+          {/* Mobile Menu Button */}
+          <button 
+            className="md:hidden p-2 text-gray-600 hover:text-primary transition-colors"
+            onClick={() => setIsMobileMenuOpen(true)}
+          >
+            <RiMenu3Fill className="w-6 h-6" />
+          </button>
+
+          {/* Desktop Navigation */}
           <nav className="hidden md:flex items-center space-x-1">
             {navItems.map((item) => (
               <Link
@@ -78,8 +91,41 @@ export default function Layout() {
               </Link>
             ))}
             
+            {/* Auth Buttons */}
+            <div className="flex items-center ml-4 pl-4 border-l border-gray-200">
+              {user ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex flex-col text-right">
+                    <span className="text-sm font-bold text-gray-800">{user.email.split('@')[0]}</span>
+                    <span className="text-xs text-primary font-semibold uppercase">{user.role}</span>
+                  </div>
+                  <button 
+                    onClick={logout}
+                    className="px-4 py-2 rounded-full text-sm font-semibold text-red-600 hover:bg-red-50 border border-transparent hover:border-red-100 transition-all duration-300"
+                  >
+                    {t("auth.logout")}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <Link 
+                    to="/login"
+                    className="px-4 py-2 rounded-full text-sm font-semibold text-gray-700 hover:text-primary hover:bg-gray-50 transition-all duration-300"
+                  >
+                    {t("auth.login_title")}
+                  </Link>
+                  <Link 
+                    to="/register"
+                    className="px-4 py-2 rounded-full text-sm font-semibold bg-primary text-white hover:bg-green-600 shadow-md shadow-primary/20 transition-all duration-300"
+                  >
+                    {t("auth.register_title")}
+                  </Link>
+                </div>
+              )}
+            </div>
+            
             {/* Custom Language Switcher */}
-            <div className="relative ml-4" ref={langRef}>
+            <div className="relative ml-2" ref={langRef}>
               <button
                 onClick={() => setIsLangOpen(!isLangOpen)}
                 className="flex items-center gap-2 px-3 py-2 rounded-full border border-gray-200 bg-white hover:bg-gray-50 hover:border-primary/50 transition-all duration-300 shadow-sm group"
@@ -96,29 +142,128 @@ export default function Layout() {
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: 10, scale: 0.95 }}
                     transition={{ duration: 0.2 }}
-                    className="absolute right-0 mt-2 w-40 bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-gray-100 overflow-hidden z-50"
+                    className="absolute right-0 mt-2 w-40 bg-white/95 backdrop-blur-md rounded-2xl shadow-xl border border-gray-100 py-1.5 z-50 overflow-hidden"
                   >
-                    <div className="py-2">
-                      {languages.map((lang) => (
-                        <button
-                          key={lang.code}
-                          onClick={() => changeLanguage(lang.code)}
-                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium transition-colors hover:bg-green-50 ${
-                            i18n.language === lang.code ? "text-primary bg-primary/5" : "text-gray-600"
-                          }`}
-                        >
-                          <img src={lang.flag} alt={lang.label} className="w-5 h-5 rounded-full object-cover border border-gray-100 shadow-sm shrink-0" />
-                          <span>{lang.label}</span>
-                        </button>
-                      ))}
-                    </div>
+                    {languages.map((lang) => (
+                      <button
+                        key={lang.code}
+                        onClick={() => changeLanguage(lang.code)}
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors ${
+                          i18n.language === lang.code
+                            ? "bg-primary/10 text-primary font-bold"
+                            : "text-gray-700 hover:bg-gray-50 font-medium"
+                        }`}
+                      >
+                        <img src={lang.flag} alt={lang.label} className="w-5 h-5 rounded-full object-cover border border-gray-100 shadow-sm" />
+                        <span>{lang.label}</span>
+                      </button>
+                    ))}
                   </motion.div>
                 )}
               </AnimatePresence>
             </div>
+
+            {/* Mobile Menu Button */}
+            <div className="flex items-center lg:hidden ml-1">
+              <button
+                onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+                className="p-2.5 rounded-2xl text-gray-600 hover:text-primary hover:bg-gray-100 transition-colors"
+                aria-label="Toggle menu"
+              >
+                {isMobileMenuOpen ? <RiCloseFill className="w-6 h-6" /> : <RiMenu3Fill className="w-6 h-6" />}
+              </button>
+            </div>
           </nav>
         </div>
       </header>
+
+      {/* Mobile Menu Dropdown */}
+      <AnimatePresence>
+        {isMobileMenuOpen && (
+          <>
+            {/* Backdrop */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-30 lg:hidden"
+            />
+            {/* Drawer */}
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -20 }}
+              transition={{ duration: 0.25 }}
+              className="fixed top-20 left-4 right-4 bg-white/95 backdrop-blur-xl rounded-3xl shadow-2xl border border-gray-100 p-6 z-40 lg:hidden overflow-hidden max-h-[calc(100vh-100px)] overflow-y-auto"
+            >
+              <div className="flex flex-col gap-2">
+                {navItems.map((item) => {
+                  const isActive = location.pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className={`px-4 py-3 rounded-2xl text-base font-bold transition-all flex items-center justify-between ${
+                        isActive
+                          ? "bg-primary text-white shadow-md shadow-primary/20"
+                          : "text-gray-700 hover:bg-gray-50 hover:text-primary"
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {isActive && <span className="w-2 h-2 rounded-full bg-white animate-pulse"></span>}
+                    </Link>
+                  );
+                })}
+              </div>
+
+              {/* Mobile Auth & Lang */}
+              <div className="mt-6 pt-6 border-t border-gray-100 flex flex-col gap-4">
+                {user ? (
+                  <div className="flex flex-col gap-3">
+                    <div className="flex items-center gap-3 p-3 bg-gray-50 rounded-2xl">
+                      <div className="w-10 h-10 rounded-full bg-primary/20 text-primary font-bold flex items-center justify-center">
+                        {user.email?.[0]?.toUpperCase() || "U"}
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="font-bold text-gray-900 text-sm">{user.email.split('@')[0]}</span>
+                        <span className="text-xs text-primary font-semibold uppercase">{user.role}</span>
+                      </div>
+                    </div>
+                    <button 
+                      onClick={() => {
+                        logout();
+                        setIsMobileMenuOpen(false);
+                      }}
+                      className="w-full py-3 rounded-xl text-sm font-bold text-red-600 bg-red-50 hover:bg-red-100 transition-colors"
+                    >
+                      {t("auth.logout")}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-2 gap-3">
+                    <Link 
+                      to="/login"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="py-3 rounded-xl text-sm font-bold text-gray-700 bg-white border border-gray-200 text-center hover:text-primary transition-colors"
+                    >
+                      {t("auth.login_title")}
+                    </Link>
+                    <Link 
+                      to="/register"
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      className="py-3 rounded-xl text-sm font-bold bg-primary text-white text-center hover:bg-primary-dark transition-colors shadow-md shadow-primary/20"
+                    >
+                      {t("auth.register_title")}
+                    </Link>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
 
       {/* Main Content */}
       <main className="flex-grow">

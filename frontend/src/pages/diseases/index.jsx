@@ -71,7 +71,7 @@ export default function Diseases() {
                 <span className="w-8 h-[2px] bg-primary"></span>
                 {t("dis_ui.badge")}
               </div>
-              <h1 className="text-4xl md:text-5xl font-black text-gray-900 leading-tight uppercase">
+              <h1 className="text-2xl lg:text-4xl md:text-5xl font-black text-gray-900 leading-tight uppercase">
                 {t("dis_ui.title_1")} <span className="text-primary">{t("dis_ui.title_2")}</span> {t("dis_ui.title_3")}
               </h1>
             </div>
@@ -156,7 +156,7 @@ export default function Diseases() {
         </div>
 
         {/* Right Pane (Detail View - Natural Flow) */}
-        <div className="w-full lg:w-2/3 xl:w-3/4 bg-white rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 p-8 lg:p-12 min-h-[calc(100vh-120px)] mb-10">
+        <div className="w-full lg:w-2/3 xl:w-3/4 bg-white rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.06)] border border-gray-100 p-5 md:p-8 lg:p-12 min-h-[calc(100vh-120px)] mb-10">
           <AnimatePresence mode="wait">
             {selectedDisease ? (
               <motion.div
@@ -172,7 +172,7 @@ export default function Diseases() {
                   <span className="inline-block px-4 py-1.5 bg-primary/10 text-primary rounded-full text-sm font-bold uppercase tracking-wider mb-4 border border-primary/20">
                     {t("dis_ui.lbl_cat")}: {selectedDisease.category}
                   </span>
-                  <h2 className="text-4xl lg:text-5xl font-black text-gray-900 mb-2 leading-tight">
+                  <h2 className="text-2xl lg:text-5xl font-black text-gray-900 mb-2 leading-tight">
                     {selectedDisease.name}
                   </h2>
                   <p className="text-xl text-gray-500 italic font-medium">
@@ -189,7 +189,7 @@ export default function Diseases() {
                 <div className="space-y-12">
                   
                   {/* Pathogen */}
-                  <div className="bg-gray-50/50 p-8 rounded-3xl shadow-sm border border-gray-100">
+                  <div className="bg-gray-50/50 p-5 md:p-8 rounded-3xl shadow-sm border border-gray-100">
                     <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                       <span className="w-2 h-8 bg-primary rounded-full"></span>
                       {t("dis_ui.sec_pathogen")}
@@ -200,7 +200,7 @@ export default function Diseases() {
                   </div>
 
                   {/* Symptoms */}
-                  <div className="bg-gray-50/50 p-8 rounded-3xl shadow-sm border border-gray-100">
+                  <div className="bg-gray-50/50 p-5 md:p-8 rounded-3xl shadow-sm border border-gray-100">
                     <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                       <span className="w-2 h-8 bg-primary rounded-full"></span>
                       {t("dis_ui.sec_symptoms")}
@@ -211,7 +211,7 @@ export default function Diseases() {
                   </div>
 
                   {/* Epidemiology */}
-                  <div className="bg-gray-50/50 p-8 rounded-3xl shadow-sm border border-gray-100">
+                  <div className="bg-gray-50/50 p-5 md:p-8 rounded-3xl shadow-sm border border-gray-100">
                     <h3 className="text-xl font-bold text-gray-900 mb-4 flex items-center gap-3">
                       <span className="w-2 h-8 bg-primary rounded-full"></span>
                       {t("dis_ui.sec_epi")}
@@ -222,7 +222,7 @@ export default function Diseases() {
                   </div>
 
                   {/* Management */}
-                  <div className="bg-white p-8 rounded-3xl shadow-sm border border-primary/20 bg-gradient-to-br from-white to-primary/5">
+                  <div className="bg-white p-5 md:p-8 rounded-3xl shadow-sm border border-primary/20 bg-gradient-to-br from-white to-primary/5">
                     <h3 className="text-xl font-bold text-primary mb-4 flex items-center gap-3">
                       <span className="w-2 h-8 bg-primary rounded-full"></span>
                       {t("dis_ui.sec_mgm")}

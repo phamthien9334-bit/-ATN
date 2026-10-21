@@ -46,8 +46,10 @@ export default function IgvBrowser({ sequence, header }) {
         } else {
           browserInstance = browser;
         }
-      } catch (err) {
-        console.error("IGV Error:", err);
+      } catch {
+        if (isMounted) {
+          igvContainer.replaceChildren();
+        }
       }
     };
 

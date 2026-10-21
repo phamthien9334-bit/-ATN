@@ -90,7 +90,7 @@ export default function Home() {
           transition={{ duration: 0.8, ease: "easeOut" }}
           className="relative z-10 text-center px-4 w-full max-w-[1920px] mx-auto mt-16 flex flex-col items-center"
         >
-          <h1 className="text-4xl md:text-6xl lg:text-7xl font-black text-white mb-6 drop-shadow-xl uppercase tracking-tight max-w-5xl leading-tight">
+          <h1 className="text-3xl md:text-5xl lg:text-7xl font-black text-white mb-6 drop-shadow-xl uppercase tracking-tight max-w-5xl leading-tight">
             {t("home.hero_title_1")} <br/><span className="text-[#E9C46A]">{t("home.hero_title_2")}</span> & <span className="text-[#E9C46A]">{t("home.hero_title_3")}</span>
           </h1>
           <p className="text-gray-100 text-lg md:text-2xl mb-12 font-medium drop-shadow-md max-w-3xl mx-auto leading-relaxed">
@@ -106,7 +106,7 @@ export default function Home() {
               placeholder={t("home.search_placeholder")}
               className="flex-1 bg-transparent border-none outline-none px-5 text-gray-800 text-lg md:text-xl placeholder-gray-400 font-medium"
             />
-            <button type="submit" className="bg-primary hover:bg-primary-dark text-white font-bold py-3.5 px-10 rounded-full transition-colors text-lg flex items-center gap-2 shadow-md">
+            <button type="submit" className="bg-primary hover:bg-primary-dark text-white font-bold py-3.5 px-5 md:px-10 rounded-full transition-colors text-lg flex items-center gap-2 shadow-md">
               {t("home.search_btn")}
             </button>
           </form>
@@ -121,21 +121,21 @@ export default function Home() {
         transition={{ duration: 0.6 }}
         className="relative z-20 max-w-[1920px] mx-auto px-6 lg:px-8 mt-16"
       >
-        <div className="premium-card rounded-2xl p-8 lg:p-10 flex flex-wrap justify-around items-center divide-y md:divide-y-0 md:divide-x divide-gray-100 gap-y-8 premium-hover">
+        <div className="premium-card rounded-2xl p-5 md:p-8 lg:p-10 flex flex-wrap justify-around items-center divide-y md:divide-y-0 md:divide-x divide-gray-100 gap-y-8 premium-hover">
           <div className="text-center px-4 w-1/2 md:w-1/4 mb-4 md:mb-0">
-            <h4 className="text-4xl font-black text-primary mb-1">50+</h4>
+            <h4 className="text-3xl md:text-4xl font-black text-primary mb-1">50+</h4>
             <p className="text-gray-500 font-medium">{t("home.stats_varieties")}</p>
           </div>
           <div className="text-center px-4 w-1/2 md:w-1/4 mb-4 md:mb-0">
-            <h4 className="text-4xl font-black text-primary mb-1">20+</h4>
+            <h4 className="text-3xl md:text-4xl font-black text-primary mb-1">20+</h4>
             <p className="text-gray-500 font-medium">{t("home.stats_diseases")}</p>
           </div>
           <div className="text-center px-4 w-1/2 md:w-1/4">
-            <h4 className="text-4xl font-black text-primary mb-1">1000+</h4>
+            <h4 className="text-3xl md:text-4xl font-black text-primary mb-1">1000+</h4>
             <p className="text-gray-500 font-medium">{t("home.stats_genes")}</p>
           </div>
           <div className="text-center px-4 w-1/2 md:w-1/4">
-            <h4 className="text-4xl font-black text-primary mb-1">24/7</h4>
+            <h4 className="text-3xl md:text-4xl font-black text-primary mb-1">24/7</h4>
             <p className="text-gray-500 font-medium">{t("home.stats_ai")}</p>
           </div>
         </div>
@@ -172,7 +172,7 @@ export default function Home() {
               <h2 className="text-primary font-bold text-lg uppercase tracking-wider">{t("home.intro_label")}</h2>
               <span className="w-12 h-1 bg-primary rounded-full"></span>
             </div>
-            <h3 className="text-4xl md:text-5xl font-black text-gray-900 mb-6 leading-tight">
+            <h3 className="text-3xl md:text-5xl font-black text-gray-900 mb-6 leading-tight">
               {t("home.intro_heading")}
             </h3>
             <div className="space-y-6 text-gray-600 text-xl leading-relaxed mb-10 text-justify">
@@ -197,7 +197,7 @@ export default function Home() {
 
             <Link 
               to="/gioi-thieu" 
-              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-8 py-4 rounded-full font-bold transition-all duration-300 group shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-1"
+              className="inline-flex items-center gap-2 bg-primary hover:bg-primary-dark text-white px-5 md:px-8 py-4 rounded-full font-bold transition-all duration-300 group shadow-lg shadow-primary/30 hover:shadow-xl hover:-translate-y-1"
             >
               {t("home.btn_details")} <FaArrowRightLong className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
             </Link>
@@ -246,7 +246,7 @@ export default function Home() {
             <h2 className="text-primary font-bold text-lg uppercase tracking-wider">{t("home.cat_title")}</h2>
             <span className="w-8 h-1 bg-primary rounded-full"></span>
           </div>
-          <h3 className="text-4xl md:text-5xl font-black text-gray-900 mb-6">{t("home.cat_heading")}</h3>
+          <h3 className="text-3xl md:text-5xl font-black text-gray-900 mb-6">{t("home.cat_heading")}</h3>
           <p className="text-gray-500 text-xl">{t("home.cat_subheading")}</p>
         </div>
 
@@ -264,7 +264,7 @@ export default function Home() {
                 <div className="absolute inset-0 bg-slate-900/20 group-hover:bg-transparent transition-colors z-10"></div>
                 <img src={cat.bgImage} alt={cat.title} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" />
               </div>
-              <div className="p-8 flex flex-col flex-grow relative bg-white/50 backdrop-blur-sm">
+              <div className="p-5 md:p-8 flex flex-col flex-grow relative bg-white/50 backdrop-blur-sm">
                 <div className="absolute -top-12 right-8 premium-card p-4 rounded-2xl z-20">
                   {cat.icon}
                 </div>
@@ -291,15 +291,15 @@ export default function Home() {
         transition={{ duration: 0.6 }}
         className="max-w-[1920px] mx-auto px-6 lg:px-8 mt-32 mb-10"
       >
-        <div className="bg-gradient-to-br from-primary to-primary-light rounded-[3rem] p-12 lg:p-20 text-center text-white relative overflow-hidden shadow-2xl premium-hover">
+        <div className="bg-gradient-to-br from-primary to-primary-light rounded-[3rem] p-6 md:p-12 lg:p-20 text-center text-white relative overflow-hidden shadow-2xl premium-hover">
           <div className="absolute top-0 left-0 w-full h-full opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
-          <h2 className="text-4xl md:text-5xl font-black mb-6 relative z-10">{t("home.cta_heading")}</h2>
+          <h2 className="text-3xl md:text-5xl font-black mb-6 relative z-10">{t("home.cta_heading")}</h2>
           <p className="text-xl md:text-2xl mb-10 max-w-3xl mx-auto relative z-10 text-green-50 font-medium">
             {t("home.cta_subheading")}
           </p>
           <Link 
             to="/tro-chuyen-ai"
-            className="bg-white text-primary hover:bg-slate-50 px-10 py-5 rounded-full font-bold text-xl transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 relative z-10 flex items-center gap-3 mx-auto w-fit"
+            className="bg-white text-primary hover:bg-slate-50 px-5 md:px-10 py-5 rounded-full font-bold text-xl transition-all shadow-xl hover:shadow-2xl hover:-translate-y-1 relative z-10 flex items-center gap-3 mx-auto w-fit"
           >
             {t("home.btn_chat_ai")} <BotIcon className="w-6 h-6" />
           </Link>

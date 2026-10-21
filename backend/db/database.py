@@ -3,15 +3,30 @@ from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker
 import os
 
-DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'gene_cache.db')
-SQLALCHEMY_DATABASE_URL = f"sqlite:///{DB_PATH}"
+# Support PostgreSQL/MySQL via env, fallback to SQLite for local dev
+DATABASE_URL = os.getenv("DATABASE_URL")
 
-# For SQLite, check_same_thread=False is needed if passing connections across threads (like in FastAPI)
-engine = create_engine(
-    SQLALCHEMY_DATABASE_URL, connect_args={"check_same_thread": False}
-)
+if not DATABASE_URL:
+    DB_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'gene_cache.db')
+    DATABASE_URL = f"sqlite:///{DB_PATH}"
+
+# Connection options based on DB type
+if DATABASE_URL.startswith("sqlite"):
+    engine = create_engine(
+        DATABASE_URL,
+        connect_args={"check_same_thread": False}
+    )
+else:
+    # High-concurrency PostgreSQL / MySQL connection pool
+    engine = create_engine(
+        DATABASE_URL,
+        pool_size=int(os.getenv("DB_POOL_SIZE", 20)),
+        max_overflow=int(os.getenv("DB_MAX_OVERFLOW", 30)),
+        pool_pre_ping=True,
+        pool_recycle=1800
+    )
+
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
-
 Base = declarative_base()
 
 # Dependency for FastAPI routers

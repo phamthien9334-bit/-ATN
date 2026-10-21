@@ -3,15 +3,16 @@ import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { motion, AnimatePresence } from 'framer-motion';
 import { FaPaperPlane, FaRobot, FaUser, FaMagic, FaExclamationTriangle, FaImage, FaTimes, FaPlus, FaCommentAlt, FaTrash } from "react-icons/fa";
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import ReactMarkdown from 'react-markdown';
 import AnimatedPage from '../../components/common/AnimatedPage';
+import { useAuth } from '../../providers/AuthProvider';
 
 // Helper for generating unique IDs
 const generateId = () => Math.random().toString(36).substring(2, 9);
 
 export default function ChatAI() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const { token } = useAuth();
   const [searchParams] = useSearchParams();
   
   // Sessions state from LocalStorage
@@ -131,105 +132,69 @@ export default function ChatAI() {
     setIsLoading(true);
 
     try {
-      const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
-      if (!apiKey) {
-        throw new Error(t('chat_ai.missing_api_key'));
-      }
-
       let finalResponse = null;
+      const headers = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      };
 
       // 1. Try hitting the Global Cache Backend first (only if no image attached)
       if (!userImage) {
         try {
           const cacheRes = await fetch("/api/chat/search", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers,
             body: JSON.stringify({ query: userMessage })
           });
-          const cacheData = await cacheRes.json();
-          if (cacheData.found && cacheData.data.score > 85) {
-             finalResponse = cacheData.data.answer;
-             console.log("Cache hit! Score:", cacheData.data.score);
+          if (cacheRes.ok) {
+            const cacheData = await cacheRes.json();
+            if (cacheData.found && cacheData.data.score > 85) {
+              finalResponse = cacheData.data.answer;
+            }
           }
         } catch (e) {
-          console.warn("Could not reach backend cache:", e);
+          // Silent catch for backend cache misses
         }
       }
 
       // 2. If no cache hit, ask Gemini
       if (!finalResponse) {
-        const genAI = new GoogleGenerativeAI(apiKey);
-        const model = genAI.getGenerativeModel({ model: "gemini-1.5-flash" });
-
-        const validHistory = [];
+        const history = [];
         const pastMessages = messages.slice(1);
-        
-        for (let i = 0; i < pastMessages.length; i++) {
-          const m = pastMessages[i];
-          if (m.role === 'user') {
-            if (i + 1 < pastMessages.length && pastMessages[i+1].role === 'model') {
-              const userParts = [];
-              if (m.content) userParts.push({ text: m.content });
-              if (m.image) {
-                const mimeType = m.image.match(/data:(.*?);/)[1];
-                const base64Data = m.image.replace(/^data:.*?;base64,/, "");
-                userParts.push({ inlineData: { data: base64Data, mimeType: mimeType } });
-              }
-              if (userParts.length === 0) userParts.push({ text: " " });
-              
-              validHistory.push({ role: 'user', parts: userParts });
-              validHistory.push({ role: 'model', parts: [{ text: pastMessages[i+1].content }] });
-              i++;
-            }
+        for (let index = 0; index < pastMessages.length; index += 1) {
+          const current = pastMessages[index];
+          const next = pastMessages[index + 1];
+          if (current.role === 'user' && next?.role === 'model') {
+            history.push(
+              { role: 'user', content: current.content || ' ' },
+              { role: 'model', content: next.content },
+            );
+            index += 1;
           }
         }
-        const history = validHistory;
-
-        const systemContext = t('chat_ai.system_prompt');
-        const prompt = `[Ngữ cảnh: ${systemContext}]\n\nLưu ý quan trọng: Hãy trả lời thật chi tiết, cặn kẽ, sâu sắc và mang tính chuyên gia. Tuyệt đối không trả lời quá ngắn gọn. Hãy trình bày đẹp mắt bằng Markdown (dùng tiêu đề, in đậm, bullet points) để người đọc dễ theo dõi.\n\nCâu hỏi của người dùng: ${userMessage}`;
-
-        const chat = model.startChat({
-          history: history,
-          generationConfig: {
-            maxOutputTokens: 8192,
-            temperature: 0.7,
-          },
+        const response = await fetch('/api/chat/generate', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            message: userMessage,
+            image: userImage,
+            history: history.slice(-12),
+            language: i18n.language,
+          }),
         });
-
-        let messageParts = [prompt];
-        if (userImage) {
-          const mimeType = userImage.match(/data:(.*?);/)[1];
-          const base64Data = userImage.replace(/^data:.*?;base64,/, "");
-          messageParts.push({
-            inlineData: {
-              data: base64Data,
-              mimeType: mimeType
-            }
-          });
+        if (!response.ok) {
+          throw new Error('AI request failed');
         }
-
-        const result = await chat.sendMessage(messageParts);
-        const response = await result.response;
-        finalResponse = response.text();
-
-        // Save new knowledge to global cache
-        if (!userImage) {
-          try {
-            await fetch("/api/chat/save", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ question: userMessage, answer: finalResponse })
-            });
-          } catch(e) {
-             console.warn("Could not save to backend cache:", e);
-          }
+        const responseData = await response.json();
+        if (!responseData.answer) {
+          throw new Error('AI response was empty');
         }
+        finalResponse = responseData.answer;
       }
 
       setMessages(prev => [...prev, { role: 'model', content: finalResponse }]);
-    } catch (error) {
-      console.error(error);
-      setMessages(prev => [...prev, { role: 'error', content: `${t('chat_ai.connection_error')}${error.message}` }]);
+    } catch {
+      setMessages(prev => [...prev, { role: 'error', content: t('chat_ai.connection_error') }]);
     } finally {
       setIsLoading(false);
     }
@@ -282,7 +247,7 @@ export default function ChatAI() {
         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 rounded-3xl text-primary mb-4 shadow-inner border border-primary/20">
           <FaMagic className="w-8 h-8" />
         </div>
-        <h1 className="text-4xl md:text-5xl font-black text-gray-900 tracking-tight uppercase">{t('chat_ai.title_1')} <span className="text-primary">{t('chat_ai.title_2')}</span></h1>
+        <h1 className="text-2xl lg:text-4xl md:text-5xl font-black text-gray-900 tracking-tight uppercase">{t('chat_ai.title_1')} <span className="text-primary">{t('chat_ai.title_2')}</span></h1>
         <p className="text-gray-500 mt-3 text-lg">{t('chat_ai.subtitle')}</p>
       </motion.div>
 

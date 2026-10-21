@@ -66,7 +66,7 @@ export default function CookieSettings() {
         
         {/* Sidebar / Table of Contents */}
         <aside className="w-full lg:w-1/4 hidden lg:block shrink-0">
-          <div className="sticky top-32 bg-white rounded-3xl p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
+          <div className="sticky top-32 bg-white rounded-3xl p-5 md:p-8 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
             <h3 className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-6">{t("cookie.toc")}</h3>
             <ul className="space-y-4">
               {sections.map((section) => (
@@ -96,13 +96,13 @@ export default function CookieSettings() {
           >
             <div className="mb-16">
               <span className="text-primary font-bold tracking-widest uppercase text-sm mb-4 block">{t("cookie.subtitle")}</span>
-              <h1 className="text-5xl md:text-6xl font-black text-gray-900 mb-6 leading-tight uppercase">
+              <h1 className="text-3xl lg:text-5xl md:text-6xl font-black text-gray-900 mb-6 leading-tight uppercase">
                 {t("cookie.title").split(" ")[0]} {t("cookie.title").split(" ")[1]} <br/> {t("cookie.title").split(" ").slice(2).join(" ")}
               </h1>
               <p className="text-xl text-gray-500">{t("cookie.last_updated")}</p>
             </div>
 
-            <div className="prose prose-lg prose-gray max-w-none prose-headings:font-black prose-headings:text-gray-900 prose-p:text-gray-600 prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary-dark prose-li:text-gray-600 bg-white p-10 md:p-16 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
+            <div className="prose prose-lg prose-gray max-w-none prose-headings:font-black prose-headings:text-gray-900 prose-p:text-gray-600 prose-p:leading-relaxed prose-a:text-primary hover:prose-a:text-primary-dark prose-li:text-gray-600 bg-white p-5 md:p-16 rounded-[2.5rem] shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-gray-100">
               
               <section id="c1" className="mb-16 pt-8">
                 <h2 className="text-3xl mb-6">{t("cookie.c1_title")}</h2>
@@ -119,7 +119,7 @@ export default function CookieSettings() {
                 </ul>
 
                 {/* Toggles UI (Interactive part) */}
-                <div className="mt-10 p-8 bg-gray-50 rounded-3xl border border-gray-200 not-prose">
+                <div className="mt-10 p-5 md:p-8 bg-gray-50 rounded-3xl border border-gray-200 not-prose">
                   <div className="space-y-6">
                     
                     <div className="flex items-center justify-between">

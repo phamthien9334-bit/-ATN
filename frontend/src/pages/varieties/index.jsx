@@ -47,7 +47,7 @@ export default function Varieties() {
               transition={{ duration: 0.8 }}
             >
 
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-6 leading-tight uppercase">
+              <h1 className="text-3xl lg:text-5xl md:text-6xl lg:text-7xl font-black text-gray-900 mb-6 leading-tight uppercase">
                 {t("var_ui.title_1")} <span className="text-primary">{t("var_ui.title_2")}</span> {t("var_ui.title_3")}
               </h1>
               <p className="text-xl text-gray-600 mb-10 max-w-xl leading-relaxed">
@@ -82,6 +82,8 @@ export default function Varieties() {
               <img 
                 src="/images/about_biology.png" 
                 alt="Bộ sưu tập sắn" 
+                loading="lazy"
+                decoding="async"
                 className="w-full h-full object-cover hover:scale-105 transition-transform duration-700"
               />
             </motion.div>
@@ -173,13 +175,13 @@ export default function Varieties() {
                 <div className="absolute inset-0 bg-black/10"></div>
                 <FaSeedling className="w-40 h-40 text-white/10 absolute -right-10 -bottom-10 rotate-12" />
                 <FaSeedling className="w-32 h-32 text-white/90 relative z-10 drop-shadow-2xl" />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-8 z-20">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent flex flex-col justify-end p-5 md:p-8 z-20">
                   <span className="text-primary font-bold tracking-widest uppercase text-sm mb-2">{t("var_ui.modal_badge")}</span>
-                  <h2 className="text-4xl md:text-5xl font-black text-white">{selectedVariety.name}</h2>
+                  <h2 className="text-2xl lg:text-4xl md:text-5xl font-black text-white">{selectedVariety.name}</h2>
                 </div>
               </div>
 
-              <div className="w-full md:w-3/5 p-8 md:p-12 overflow-y-auto bg-gray-50">
+              <div className="w-full md:w-3/5 p-5 md:p-12 overflow-y-auto bg-gray-50">
                 <div className="flex items-center gap-3 mb-8">
                   <span className="w-12 h-1 bg-primary rounded-full"></span>
                   <h3 className="text-primary font-bold text-lg uppercase tracking-wider">{t("var_ui.modal_title")}</h3>

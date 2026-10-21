@@ -2,13 +2,31 @@ import sqlite3
 import os
 import json
 import time
+import re
 
 DB_PATH = os.path.join(os.path.dirname(__file__), 'gene_cache.db')
+
+# High-Performance In-Memory RAM Caches (<1ms response)
+_MEM_SEARCH_CACHE = {}
+_MEM_SUMMARY_CACHE = {}
+_MEM_FASTA_CACHE = {}
+_MEM_EXTERNAL_CACHE = {}
+_MEM_ALL_GENES_CACHE = None
+_MEM_ALL_GENES_TIMESTAMP = 0
+
+# Optional Redis Client for distributed production setup
+REDIS_URL = os.getenv("REDIS_URL")
+redis_client = None
+if REDIS_URL:
+    try:
+        import redis  # type: ignore
+        redis_client = redis.from_url(REDIS_URL, decode_responses=True)
+    except Exception:
+        redis_client = None
 
 def init_db():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    # Table for search queries
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS search_cache (
             query TEXT PRIMARY KEY,
@@ -16,15 +34,24 @@ def init_db():
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         )
     ''')
-    # Table for individual gene summaries
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS gene_summary_cache (
             uid TEXT PRIMARY KEY,
+            name TEXT,
+            description TEXT,
+            chromosome TEXT,
+            locus_tag TEXT,
             data_json TEXT NOT NULL,
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         )
     ''')
-    # Table for gene FASTA sequences
+    # Check and migrate columns if table existed with older schema
+    cursor.execute('PRAGMA table_info(gene_summary_cache)')
+    cols = [r[1] for r in cursor.fetchall()]
+    for col in ['name', 'description', 'chromosome', 'locus_tag']:
+        if col not in cols:
+            cursor.execute(f'ALTER TABLE gene_summary_cache ADD COLUMN {col} TEXT')
+
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS gene_fasta_cache (
             uid TEXT PRIMARY KEY,
@@ -32,8 +59,6 @@ def init_db():
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         )
     ''')
-    
-    # Tables for external APIs
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS gene_literature_cache (
             query TEXT PRIMARY KEY,
@@ -62,21 +87,51 @@ def init_db():
             timestamp DATETIME DEFAULT CURRENT_TIMESTAMP
         )
     ''')
-    
+
+    # Create high-performance indexes
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_gene_summary_name ON gene_summary_cache (name COLLATE NOCASE)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_gene_summary_chromosome ON gene_summary_cache (chromosome)')
+    cursor.execute('CREATE INDEX IF NOT EXISTS idx_gene_summary_locus ON gene_summary_cache (locus_tag)')
+
     conn.commit()
     conn.close()
 
 def get_search_cache(query: str):
+    # 1. Check RAM Cache
+    if query in _MEM_SEARCH_CACHE:
+        return _MEM_SEARCH_CACHE[query]
+    
+    # 2. Check Redis Cache
+    if redis_client:
+        try:
+            cached = redis_client.get(f"search:{query}")
+            if cached:
+                res = json.loads(cached)
+                _MEM_SEARCH_CACHE[query] = res
+                return res
+        except Exception:
+            pass
+
+    # 3. Fallback to Disk DB
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('SELECT results_json FROM search_cache WHERE query = ?', (query,))
     row = cursor.fetchone()
     conn.close()
     if row:
-        return json.loads(row[0])
+        res = json.loads(row[0])
+        _MEM_SEARCH_CACHE[query] = res
+        return res
     return None
 
 def set_search_cache(query: str, results: list):
+    _MEM_SEARCH_CACHE[query] = results
+    if redis_client:
+        try:
+            redis_client.setex(f"search:{query}", 86400, json.dumps(results))
+        except Exception:
+            pass
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
@@ -87,73 +142,267 @@ def set_search_cache(query: str, results: list):
     conn.close()
 
 def get_gene_summary(uid: str):
+    if not uid:
+        return None
+    uid = str(uid).strip()
+
+    if uid in _MEM_SUMMARY_CACHE:
+        return _MEM_SUMMARY_CACHE[uid]
+    
+    if redis_client:
+        try:
+            cached = redis_client.get(f"summary:{uid}")
+            if cached:
+                res = json.loads(cached)
+                _MEM_SUMMARY_CACHE[uid] = res
+                return res
+        except Exception:
+            pass
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('SELECT data_json FROM gene_summary_cache WHERE uid = ?', (uid,))
     row = cursor.fetchone()
     conn.close()
     if row:
-        return json.loads(row[0])
+        try:
+            res = json.loads(row[0])
+            if "ncbi_url" not in res:
+                res["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{res.get('uid', uid)}"
+            _MEM_SUMMARY_CACHE[uid] = res
+            return res
+        except Exception:
+            pass
     return None
 
-def search_local_genes(query: str, field: str = "all", limit: int = 20):
-    """Search for genes locally in the gene_summary_cache by specific field"""
+def resolve_gene_id(gene_id: str):
+    """
+    Resolve any gene identifier (numeric UID, gene symbol, locus tag, LOC id)
+    to its corresponding standardized gene record from the local 36,299 dataset.
+    """
+    if not gene_id:
+        return None
+    
+    clean_id = str(gene_id).strip()
+    
+    # 1. Direct UID match
+    direct = get_gene_summary(clean_id)
+    if direct:
+        return direct
+    
+    # 2. Extract numeric ID if prefixed with LOC or similar (e.g. LOC110616119 -> 110616119)
+    loc_match = re.search(r'LOC(\d+)', clean_id, re.IGNORECASE)
+    if loc_match:
+        num_id = loc_match.group(1)
+        res = get_gene_summary(num_id)
+        if res:
+            return res
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    query_param = f"%{query}%"
+
+    # 3. Exact match by Name or Locus Tag (case-insensitive)
+    cursor.execute('''
+        SELECT data_json FROM gene_summary_cache 
+        WHERE name = ? COLLATE NOCASE OR locus_tag = ? COLLATE NOCASE 
+        LIMIT 1
+    ''', (clean_id, clean_id))
+    row = cursor.fetchone()
+
+    # 4. If not found, try partial match on name or locus_tag
+    if not row:
+        cursor.execute('''
+            SELECT data_json FROM gene_summary_cache 
+            WHERE name LIKE ? OR locus_tag LIKE ? OR uid LIKE ?
+            LIMIT 1
+        ''', (f"%{clean_id}%", f"%{clean_id}%", f"%{clean_id}%"))
+        row = cursor.fetchone()
+
+    conn.close()
+
+    if row:
+        try:
+            res = json.loads(row[0])
+            if "ncbi_url" not in res:
+                res["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{res.get('uid', '')}"
+            # Cache resolved result for fast future lookup
+            _MEM_SUMMARY_CACHE[clean_id] = res
+            return res
+        except Exception:
+            pass
+            
+    return None
+
+def get_all_genes_paginated(page: int = 1, limit: int = 50, search: str = "", chromosome: str = ""):
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    
+    where_clauses = []
+    params = []
+    
+    if chromosome and chromosome.strip().lower() not in ("all", "tất cả", "", "none"):
+        chr_val = chromosome.strip()
+        where_clauses.append("chromosome = ? COLLATE NOCASE")
+        params.append(chr_val)
+        
+    if search and search.strip():
+        s = f"%{search.strip()}%"
+        where_clauses.append("(uid LIKE ? OR name LIKE ? OR description LIKE ? OR locus_tag LIKE ?)")
+        params.extend([s, s, s, s])
+        
+    where_sql = (" WHERE " + " AND ".join(where_clauses)) if where_clauses else ""
+    
+    # Count total
+    cursor.execute(f"SELECT COUNT(*) FROM gene_summary_cache{where_sql}", params)
+    total = cursor.fetchone()[0]
+    
+    # Fetch page
+    offset = max(0, (page - 1) * limit)
+    query_sql = f"SELECT data_json FROM gene_summary_cache{where_sql} LIMIT ? OFFSET ?"
+    cursor.execute(query_sql, params + [limit, offset])
+    rows = cursor.fetchall()
+    conn.close()
+    
+    genes = []
+    for r in rows:
+        try:
+            g = json.loads(r[0])
+            if "ncbi_url" not in g:
+                g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
+            genes.append(g)
+        except Exception:
+            pass
+            
+    total_pages = max(1, (total + limit - 1) // limit) if limit > 0 else 1
+    return {
+        "total": total,
+        "page": page,
+        "limit": limit,
+        "total_pages": total_pages,
+        "chromosome": chromosome if chromosome else "all",
+        "genes": genes
+    }
+
+def get_chromosomes_list():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute('''
+        SELECT chromosome, COUNT(*) 
+        FROM gene_summary_cache 
+        WHERE chromosome IS NOT NULL AND chromosome != ''
+        GROUP BY chromosome 
+        ORDER BY 
+            CASE 
+                WHEN chromosome = 'Unplaced' OR chromosome = 'Un' THEN 999 
+                WHEN chromosome LIKE 'LG%' THEN 500 + CAST(SUBSTR(chromosome, 3) AS INTEGER)
+                WHEN CAST(chromosome AS INTEGER) > 0 THEN CAST(chromosome AS INTEGER) 
+                ELSE 998 
+            END ASC
+    ''')
+    rows = cursor.fetchall()
+    conn.close()
+    return [{"chromosome": str(r[0]), "count": r[1]} for r in rows if r[0]]
+
+def search_local_genes(query: str, field: str = "all", limit: int = 50):
+    if not query:
+        return []
+    
+    clean_query = query.strip()
+    query_param = f"%{clean_query}%"
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
     
     if field == "id":
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
-            WHERE uid LIKE ?
+            WHERE uid LIKE ? OR locus_tag LIKE ?
+            ORDER BY CASE WHEN uid = ? THEN 1 WHEN uid LIKE ? THEN 2 ELSE 3 END
             LIMIT ?
-        ''', (query_param, limit))
+        ''', (query_param, query_param, clean_query, f"{clean_query}%", limit))
     elif field == "name":
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
-            WHERE json_extract(data_json, '$.name') LIKE ? 
-               OR json_extract(data_json, '$.locus_tag') LIKE ?
+            WHERE name LIKE ? OR locus_tag LIKE ?
+            ORDER BY CASE WHEN name = ? COLLATE NOCASE THEN 1 WHEN name LIKE ? THEN 2 ELSE 3 END
             LIMIT ?
-        ''', (query_param, query_param, limit))
+        ''', (query_param, query_param, clean_query, f"{clean_query}%", limit))
     elif field == "description":
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
-            WHERE json_extract(data_json, '$.description') LIKE ? 
-               OR json_extract(data_json, '$.summary') LIKE ?
+            WHERE description LIKE ? 
             LIMIT ?
-        ''', (query_param, query_param, limit))
+        ''', (query_param, limit))
     elif field == "chromosome":
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
-            WHERE json_extract(data_json, '$.chromosome') LIKE ?
+            WHERE chromosome = ? COLLATE NOCASE OR chromosome LIKE ?
             LIMIT ?
-        ''', (query_param, limit))
+        ''', (clean_query, query_param, limit))
     else: # all
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
-            WHERE uid LIKE ? OR data_json LIKE ?
+            WHERE uid LIKE ? 
+               OR name LIKE ? 
+               OR description LIKE ? 
+               OR locus_tag LIKE ?
+            ORDER BY 
+                CASE 
+                    WHEN uid = ? THEN 1
+                    WHEN name = ? COLLATE NOCASE THEN 2
+                    WHEN name LIKE ? THEN 3
+                    WHEN uid LIKE ? THEN 4
+                    ELSE 5 
+                END
             LIMIT ?
-        ''', (query_param, query_param, limit))
+        ''', (query_param, query_param, query_param, query_param, clean_query, clean_query, f"{clean_query}%", f"{clean_query}%", limit))
         
     rows = cursor.fetchall()
     conn.close()
     
     results = []
     for row in rows:
-        results.append(json.loads(row[0]))
+        try:
+            g = json.loads(row[0])
+            if "ncbi_url" not in g:
+                g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
+            results.append(g)
+        except Exception:
+            pass
     return results
 
 def set_gene_summary(uid: str, data: dict):
+    if not uid or not data:
+        return
+    uid = str(uid).strip()
+    _MEM_SUMMARY_CACHE[uid] = data
+    if redis_client:
+        try:
+            redis_client.setex(f"summary:{uid}", 86400, json.dumps(data))
+        except Exception:
+            pass
+
+    name = data.get("name", "")
+    desc = data.get("description", "")
+    chrom = data.get("chromosome", "")
+    locus = data.get("locus_tag", name)
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('''
-        INSERT OR REPLACE INTO gene_summary_cache (uid, data_json, timestamp) 
-        VALUES (?, ?, CURRENT_TIMESTAMP)
-    ''', (uid, json.dumps(data)))
+        INSERT OR REPLACE INTO gene_summary_cache (uid, name, description, chromosome, locus_tag, data_json, timestamp) 
+        VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+    ''', (uid, name, desc, chrom, locus, json.dumps(data)))
     conn.commit()
     conn.close()
 
 def get_gene_fasta(uid: str):
+    if not uid:
+        return None
+    uid = str(uid).strip()
+
+    if uid in _MEM_FASTA_CACHE:
+        return _MEM_FASTA_CACHE[uid]
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute('SELECT fasta_text FROM gene_fasta_cache WHERE uid = ?', (uid,))
@@ -161,15 +410,21 @@ def get_gene_fasta(uid: str):
     conn.close()
     if row:
         try:
-            return json.loads(row[0])
-        except json.JSONDecodeError:
-            return row[0]
+            res = json.loads(row[0])
+        except (json.JSONDecodeError, TypeError):
+            res = row[0]
+        _MEM_FASTA_CACHE[uid] = res
+        return res
     return None
 
 def set_gene_fasta(uid: str, fasta_data):
+    if not uid or not fasta_data:
+        return
+    uid = str(uid).strip()
+    _MEM_FASTA_CACHE[uid] = fasta_data
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    fasta_str = json.dumps(fasta_data) if isinstance(fasta_data, dict) else fasta_data
+    fasta_str = json.dumps(fasta_data) if isinstance(fasta_data, dict) else str(fasta_data)
     cursor.execute('''
         INSERT OR REPLACE INTO gene_fasta_cache (uid, fasta_text, timestamp) 
         VALUES (?, ?, CURRENT_TIMESTAMP)
@@ -180,18 +435,13 @@ def set_gene_fasta(uid: str, fasta_data):
 def get_stats():
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    
     cursor.execute('SELECT COUNT(*) FROM search_cache')
     total_searches = cursor.fetchone()[0]
-    
     cursor.execute('SELECT COUNT(*) FROM gene_summary_cache')
     total_genes = cursor.fetchone()[0]
-    
     cursor.execute('SELECT COUNT(*) FROM gene_fasta_cache')
     total_fastas = cursor.fetchone()[0]
-    
     conn.close()
-    
     return {
         "total_searches_cached": total_searches,
         "total_genes_indexed": total_genes,
@@ -199,10 +449,14 @@ def get_stats():
     }
 
 def get_all_cached_genes():
-    """Retrieve a list of all genes in the cache for the BLAST local search"""
+    global _MEM_ALL_GENES_CACHE, _MEM_ALL_GENES_TIMESTAMP
+    # Cache in memory for 10 minutes (600s) to speed up BLAST searches
+    now = time.time()
+    if _MEM_ALL_GENES_CACHE is not None and (now - _MEM_ALL_GENES_TIMESTAMP < 600):
+        return _MEM_ALL_GENES_CACHE
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
-    # Join summary and fasta
     cursor.execute('''
         SELECT s.uid, s.data_json, f.fasta_text 
         FROM gene_summary_cache s
@@ -213,24 +467,40 @@ def get_all_cached_genes():
     
     results = []
     for row in rows:
-        summary = json.loads(row[1])
-        fasta = row[2]
-        summary['fasta'] = fasta
-        results.append(summary)
+        try:
+            summary = json.loads(row[1])
+            fasta = row[2]
+            summary['fasta'] = fasta
+            results.append(summary)
+        except Exception:
+            pass
+
+    _MEM_ALL_GENES_CACHE = results
+    _MEM_ALL_GENES_TIMESTAMP = now
     return results
 
-# Generic external cache handlers
 def get_external_cache(table: str, key_col: str, key_val: str):
+    cache_key = f"{table}:{key_val}"
+    if cache_key in _MEM_EXTERNAL_CACHE:
+        return _MEM_EXTERNAL_CACHE[cache_key]
+
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute(f'SELECT data_json FROM {table} WHERE {key_col} = ?', (key_val,))
     row = cursor.fetchone()
     conn.close()
     if row:
-        return json.loads(row[0])
+        try:
+            res = json.loads(row[0])
+            _MEM_EXTERNAL_CACHE[cache_key] = res
+            return res
+        except Exception:
+            pass
     return None
 
 def set_external_cache(table: str, key_col: str, key_val: str, data):
+    cache_key = f"{table}:{key_val}"
+    _MEM_EXTERNAL_CACHE[cache_key] = data
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     cursor.execute(f'''
@@ -240,5 +510,4 @@ def set_external_cache(table: str, key_col: str, key_val: str, data):
     conn.commit()
     conn.close()
 
-# Initialize db on module load
 init_db()
