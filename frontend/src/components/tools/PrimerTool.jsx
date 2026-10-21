@@ -30,11 +30,9 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
   const [specError, setSpecError] = useState('');
   const [specResult, setSpecResult] = useState(null);
 
-  // Quick Specificity Modal state
-  const [modalOpen, setModalOpen] = useState(false);
-  const [modalLoading, setModalLoading] = useState(false);
-  const [modalResult, setModalResult] = useState(null);
-  const [modalPair, setModalPair] = useState(null);
+  // Quick Specificity Inline Box state
+  const [activeQuickCheckIdx, setActiveQuickCheckIdx] = useState(null);
+  const [quickCheckData, setQuickCheckData] = useState({});
 
   // Preset Primer Samples for 1-Click Testing
   const samplePrimerPairs = [
@@ -178,15 +176,21 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
     }
   };
 
-  const openQuickCheck = async (pair, idx) => {
-    setModalPair({ ...pair, idx });
-    setModalOpen(true);
-    setModalLoading(true);
-    setModalResult(null);
+  const toggleQuickCheck = async (pair, idx, forceRefetch = false) => {
+    if (activeQuickCheckIdx === idx && !forceRefetch) {
+      setActiveQuickCheckIdx(null);
+      return;
+    }
+    setActiveQuickCheckIdx(idx);
 
-    // Also populate tab 2
-    setSpecForward(pair.forward);
-    setSpecReverse(pair.reverse);
+    if (quickCheckData[idx]?.result && !forceRefetch) {
+      return;
+    }
+
+    setQuickCheckData(prev => ({
+      ...prev,
+      [idx]: { loading: true, result: null, error: '' }
+    }));
 
     try {
       const response = await fetch('/api/genes/primer-specificity', {
@@ -201,15 +205,17 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
         })
       });
 
-      if (response.ok) {
-        const data = await response.json();
-        setModalResult(data);
-        setSpecResult(data);
-      }
+      if (!response.ok) throw new Error('Lỗi máy chủ kiểm tra tính đặc hiệu');
+      const data = await response.json();
+      setQuickCheckData(prev => ({
+        ...prev,
+        [idx]: { loading: false, result: data, error: '' }
+      }));
     } catch {
-      // modal error handled
-    } finally {
-      setModalLoading(false);
+      setQuickCheckData(prev => ({
+        ...prev,
+        [idx]: { loading: false, result: null, error: 'Không thể thực hiện kiểm tra tính đặc hiệu mồi lúc này.' }
+      }));
     }
   };
 
@@ -437,8 +443,12 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
                       <div className="flex flex-wrap items-center gap-2.5">
                         <button
                           type="button"
-                          onClick={() => openQuickCheck(p, idx)}
-                          className="px-3.5 py-1.5 bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 font-semibold rounded-xl text-xs transition-all border border-emerald-200 flex items-center gap-1.5 shadow-sm"
+                          onClick={() => toggleQuickCheck(p, idx)}
+                          className={`px-3.5 py-1.5 font-semibold rounded-xl text-xs transition-all border flex items-center gap-1.5 shadow-sm ${
+                            activeQuickCheckIdx === idx
+                              ? 'bg-emerald-600 text-white border-emerald-600'
+                              : 'bg-emerald-50 hover:bg-emerald-600 hover:text-white text-emerald-800 border-emerald-200'
+                          }`}
                         >
                           <FaShieldAlt /> {t("primer_ui.btn_check_spec")}
                         </button>
@@ -525,6 +535,113 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
                         </div>
                       </div>
                     </div>
+
+                    {/* Inline Quick Specificity Box (Ô nhỏ kiểm tra độ đặc hiệu) */}
+                    <AnimatePresence>
+                      {activeQuickCheckIdx === idx && (
+                        <motion.div
+                          initial={{ opacity: 0, height: 0 }}
+                          animate={{ opacity: 1, height: 'auto' }}
+                          exit={{ opacity: 0, height: 0 }}
+                          transition={{ duration: 0.25, ease: 'easeOut' }}
+                          className="overflow-hidden mt-4"
+                        >
+                          <div className="bg-gradient-to-r from-emerald-50/70 via-teal-50/40 to-emerald-50/70 border border-emerald-200/90 rounded-2xl p-4 shadow-xs">
+                            <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-emerald-200/60">
+                              <div className="flex items-center gap-2">
+                                <span className="w-6 h-6 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center text-xs font-bold shadow-xs">
+                                  <FaShieldAlt />
+                                </span>
+                                <div>
+                                  <h5 className="font-bold text-gray-900 text-xs">
+                                    {t("primer_ui.modal_title", { idx: idx + 1 })}
+                                  </h5>
+                                  <span className="text-[10px] text-gray-500 font-medium">Đối chiếu 36.299 gen sắn</span>
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => setActiveQuickCheckIdx(null)}
+                                className="p-1 text-gray-400 hover:text-gray-700 hover:bg-emerald-100/50 rounded-lg transition-colors"
+                                title={t("primer_ui.modal_close")}
+                              >
+                                <FaTimes className="text-xs" />
+                              </button>
+                            </div>
+
+                            {quickCheckData[idx]?.loading ? (
+                              <div className="py-4 text-center text-gray-500 space-y-1.5">
+                                <FaCogs className="animate-spin text-xl text-emerald-600 mx-auto" />
+                                <p className="text-[11px] font-semibold text-gray-600">{t("primer_ui.modal_searching")}</p>
+                              </div>
+                            ) : quickCheckData[idx]?.error ? (
+                              <div className="p-2.5 bg-red-50 border border-red-200 rounded-xl text-red-700 text-xs flex items-center justify-between">
+                                <span>{quickCheckData[idx].error}</span>
+                                <button 
+                                  type="button"
+                                  onClick={() => toggleQuickCheck(p, idx, true)} 
+                                  className="text-xs underline font-bold hover:text-red-900 ml-2"
+                                >
+                                  Thử lại
+                                </button>
+                              </div>
+                            ) : quickCheckData[idx]?.result ? (
+                              <div className="space-y-2.5">
+                                <div className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 ${
+                                  quickCheckData[idx].result.specificity_rating === 'HIGH'
+                                    ? 'bg-white/90 border-emerald-300 text-emerald-950 shadow-xs'
+                                    : 'bg-white/90 border-amber-300 text-amber-950 shadow-xs'
+                                }`}>
+                                  <span className="text-sm shrink-0 mt-0.5">
+                                    {quickCheckData[idx].result.specificity_rating === 'HIGH' ? '🟢' : '🟡'}
+                                  </span>
+                                  <div className="min-w-0">
+                                    <span className="font-bold block text-xs">
+                                      {quickCheckData[idx].result.specificity_rating === 'HIGH' ? t("primer_ui.verdict_high") : t("primer_ui.verdict_mod")}
+                                    </span>
+                                    <p className="text-gray-600 text-[11px] mt-0.5 leading-relaxed">
+                                      {quickCheckData[idx].result.summary_verdict}
+                                    </p>
+                                  </div>
+                                </div>
+
+                                {quickCheckData[idx].result.amplicons && quickCheckData[idx].result.amplicons.length > 0 && (
+                                  <div className="space-y-1">
+                                    <div className="text-[10px] font-bold text-gray-600 uppercase tracking-wider">
+                                      {t("primer_ui.modal_detected")} ({quickCheckData[idx].result.total_amplicons})
+                                    </div>
+                                    <div className="max-h-40 overflow-y-auto space-y-1 pr-1">
+                                      {quickCheckData[idx].result.amplicons.map((amp, aIdx) => (
+                                        <div 
+                                          key={aIdx} 
+                                          className="p-2 bg-white rounded-xl border border-gray-100 flex items-center justify-between gap-2 text-xs shadow-2xs hover:border-emerald-200 transition-colors"
+                                        >
+                                          <div className="min-w-0 flex-1">
+                                            <span className="font-bold text-gray-900 truncate block text-[11px]">
+                                              {amp.gene_name || amp.locus_tag}
+                                            </span>
+                                            <span className="text-[10px] text-gray-500">
+                                              NST {amp.chromosome} • {amp.amplicon_size} bp
+                                            </span>
+                                          </div>
+                                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                            amp.fw_end3_mismatches === 0 && amp.rv_end3_mismatches === 0 
+                                              ? 'bg-amber-100 text-amber-800 border border-amber-200' 
+                                              : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                                          }`}>
+                                            3' mis: {amp.fw_end3_mismatches + amp.rv_end3_mismatches}
+                                          </span>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            ) : null}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.div>
                 ))}
               </div>
@@ -730,72 +847,7 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
         </div>
       )}
 
-      {/* Quick Specificity Modal */}
-      <AnimatePresence>
-        {modalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-white rounded-3xl p-6 md:p-8 max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-gray-100 space-y-6"
-            >
-              <div className="flex justify-between items-center border-b border-gray-100 pb-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-emerald-100 text-emerald-600 rounded-xl flex items-center justify-center font-bold">
-                    <FaShieldAlt />
-                  </div>
-                  <h3 className="text-lg font-bold text-gray-900">
-                    {t("primer_ui.modal_title", { idx: (modalPair?.idx || 0) + 1 })}
-                  </h3>
-                </div>
-                <button onClick={() => setModalOpen(false)} className="p-2 text-gray-400 hover:text-gray-700">
-                  <FaTimes />
-                </button>
-              </div>
 
-              {modalLoading ? (
-                <div className="py-12 text-center text-gray-400 space-y-2">
-                  <FaCogs className="animate-spin text-3xl text-emerald-500 mx-auto" />
-                  <p className="font-semibold text-xs text-gray-600">{t("primer_ui.modal_searching")}</p>
-                </div>
-              ) : modalResult ? (
-                <div className="space-y-4">
-                  <div className={`p-4 rounded-2xl border text-xs ${
-                    modalResult.specificity_rating === 'HIGH' ? 'bg-emerald-50 text-emerald-950 border-emerald-200' : 'bg-amber-50 text-amber-950 border-amber-200'
-                  }`}>
-                    <div className="font-bold text-sm mb-0.5">{modalResult.specificity_rating === 'HIGH' ? t("primer_ui.verdict_high") : t("primer_ui.verdict_mod")}</div>
-                    <p className="text-gray-700">{modalResult.summary_verdict}</p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <h5 className="font-semibold text-gray-700 text-xs">{t("primer_ui.modal_detected")} ({modalResult.total_amplicons})</h5>
-                    {modalResult.amplicons.map((amp, idx) => (
-                      <div key={idx} className="p-3 bg-gray-50 rounded-xl border border-gray-100 flex justify-between items-center text-xs">
-                        <div>
-                          <div className="font-bold text-gray-900">{amp.gene_name} (Chr {amp.chromosome})</div>
-                          <div className="text-xs text-gray-500">Size: {amp.amplicon_size} bp</div>
-                        </div>
-                        <span className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-                          amp.fw_end3_mismatches === 0 && amp.rv_end3_mismatches === 0 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-800'
-                        }`}>
-                          3' Mismatch: {amp.fw_end3_mismatches + amp.rv_end3_mismatches}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="flex justify-end pt-3 border-t border-gray-100">
-                <button onClick={() => setModalOpen(false)} className="px-5 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-xl font-semibold text-xs transition-colors">
-                  {t("primer_ui.modal_close")}
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
