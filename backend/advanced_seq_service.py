@@ -31,8 +31,17 @@ def _empty_result(gene_id, header):
         "sequence": "N/A",
         "type": "UNKNOWN",
         "length": 0,
+        "gc_content": 0.0,
+        "gc_skew": 0.0,
+        "molecular_weight": 0.0,
+        "melting_temp": 0.0,
         "protein": "N/A",
-        "counts": {}
+        "protein_length": 0,
+        "counts": {"A": 0, "T": 0, "G": 0, "C": 0},
+        "valid_bases": 0,
+        "reverse_complement": "",
+        "rna_transcript": "",
+        "protein_analysis": None
     }
 
 
@@ -84,10 +93,10 @@ def _analyze_protein(sequence: str, gene_id: str, header: str):
     return {
         "gene_id": gene_id,
         "header": header,
-        "sequence": sequence[:5000] + ("..." if len(sequence) > 5000 else ""),
+        "sequence": sequence,
         "type": "PROTEIN",
         "length": len(sequence),
-        "protein": sequence[:5000] + ("..." if len(sequence) > 5000 else ""),
+        "protein": sequence,
         "molecular_weight": round(mw, 2),
         "isoelectric_point": round(pi, 2),
         "instability_index": round(instability, 2),
@@ -157,7 +166,7 @@ def _analyze_dna(sequence: str, gene_id: str, header: str):
     return {
         "gene_id": gene_id,
         "header": header,
-        "sequence": sequence[:5000] + ("..." if len(sequence) > 5000 else ""),
+        "sequence": sequence,
         "type": "DNA",
         "length": length,
         "valid_bases": valid_bases,
@@ -165,9 +174,9 @@ def _analyze_dna(sequence: str, gene_id: str, header: str):
         "gc_skew": round(gc_skew, 3),
         "melting_temp": round(tm, 1),
         "molecular_weight": round(mw, 2),
-        "protein": protein[:5000] + ("..." if len(protein) > 5000 else ""),
-        "reverse_complement": rev_comp[:10000] + ("..." if len(rev_comp) > 10000 else ""),
-        "rna_transcript": rna_transcript[:10000] + ("..." if len(rna_transcript) > 10000 else ""),
+        "protein": protein,
+        "reverse_complement": rev_comp,
+        "rna_transcript": rna_transcript,
         "counts": counts,
         # We also pass back the protein analysis for the first frame
         "translated_protein_stats": prot_analysis

@@ -1,106 +1,62 @@
-from fastapi import APIRouter, HTTPException, Query, UploadFile, File
+from fastapi import APIRouter, HTTPException, Query, UploadFile, File, Request
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, List
 import io
 import pandas as pd
 import re
+import asyncio
 
-# We will import the existing services for now
+import gene_cache
 import ncbi_service
 import advanced_seq_service
 import advanced_tools
 import primer_designer
+import blast_service
 
 router = APIRouter(prefix="/api/genes", tags=["Genes"])
 
-@router.get("/chromosomes")
-def get_chromosomes():
-    try:
-        import gene_cache
-        return gene_cache.get_chromosomes_list()
-    except Exception as e:
-        return []
+# --- Models ---
+class SequenceAnalyzeRequest(BaseModel):
+    sequence: str
+    gene_id: Optional[str] = "Custom"
+    header: Optional[str] = "Custom Sequence"
 
-@router.get("/search")
-def search_genes(
-    q: str = Query(..., min_length=1),
-    field: str = Query("all"),
-    limit: int = Query(50, ge=1, le=1000)
-):
-    try:
-        genes = ncbi_service.search_genes(q, field, limit=limit)
-        for g in genes:
-            if "ncbi_url" not in g:
-                g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
-        return genes
-    except Exception as e:
-        return [{
-            "uid": q,
-            "name": f"Gene {q}",
-            "description": f"Lỗi tìm kiếm: {str(e)[:80]}...",
-            "organism": {"scientificname": "Manihot esculenta"}
-        }]
+class BlastRequest(BaseModel):
+    sequence: str
+    chromosome: Optional[str] = None
+    max_hits: Optional[int] = 50
+    e_value_cutoff: Optional[float] = 10.0
+    word_size: Optional[int] = 7
 
-@router.get("/all")
-def get_all_genes(
-    page: int = Query(1, ge=1),
-    limit: int = Query(50, ge=1, le=1000),
-    chromosome: Optional[str] = Query(None),
-    search: Optional[str] = Query(None)
-):
-    try:
-        data = ncbi_service.get_popular_genes(limit=limit, page=page, search=search or "", chromosome=chromosome or "")
-        if "genes" in data:
-            for g in data["genes"]:
-                if "ncbi_url" not in g:
-                    g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
-        return data
-    except Exception as e:
-        return {"total": 0, "page": page, "limit": limit, "total_pages": 1, "chromosome": chromosome or "all", "genes": [], "error": str(e)}
+class PrimerSpecificityRequest(BaseModel):
+    forwardPrimer: str
+    reversePrimer: str
+    targetGeneId: Optional[str] = None
+    minAmpliconSize: Optional[int] = 50
+    maxAmpliconSize: Optional[int] = 3000
+    maxMismatch: Optional[int] = 3
 
-@router.get("/{gene_id}/fasta")
-def get_gene_fasta(gene_id: str):
-    try:
-        return ncbi_service.get_fasta(gene_id)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+class PrimerDesignRequest(BaseModel):
+    sequence: str
+    productMinSize: int
+    productMaxSize: int
+    primerMinSize: int
+    primerMaxSize: int
+    primerOptSize: int
+    primerMinTm: float
+    primerMaxTm: float
+    primerOptTm: float
+    primerMinGC: float
+    primerMaxGC: float
+    maxTmDiff: float
 
-@router.get("/{gene_id}/analyze")
-@router.get("/ncbi/{gene_id}")
-@router.get("/{gene_id}/ncbi")
-def analyze_gene_sequence(gene_id: str):
-    try:
-        fasta_data = ncbi_service.get_fasta(gene_id)
-        fasta_text = fasta_data.get("fasta", "")
-        
-        if '\\n' in fasta_text and '\n' not in fasta_text:
-            lines = fasta_text.strip().split('\\n')
-        else:
-            lines = fasta_text.strip().split('\n')
-        
-        header = lines[0] if lines else f">{gene_id}"
-        sequence = "".join(lines[1:]).replace(" ", "").replace("\r", "").replace("\\r", "").upper() if len(lines) > 1 else fasta_text.upper()
-        sequence = re.sub(r'[^A-Z]', '', sequence)
-        
-        result = advanced_seq_service.analyze_sequence(sequence, gene_id, header)
-        result["gene_name"] = fasta_data.get("gene_name", gene_id)
-        result["organism"] = fasta_data.get("organism", "Manihot esculenta")
-        result["chromosome"] = fasta_data.get("chromosome", "Unknown")
-        result["accession"] = fasta_data.get("accession")
-        result["chr_start"] = fasta_data.get("chr_start")
-        result["chr_stop"] = fasta_data.get("chr_stop")
-        
-        return result
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
 
-@router.post("/analyze")
-async def analyze_gene_file(file: UploadFile = File(...)):
+# --- Helper for file processing ---
+async def _process_uploaded_gene_file(file: UploadFile):
     if not file.filename.endswith(('.csv', '.xlsx', '.xls')):
         raise HTTPException(status_code=400, detail="Chỉ hỗ trợ định dạng CSV hoặc Excel (.xlsx, .xls)")
 
     try:
-        import asyncio
         contents = await file.read()
         
         if file.filename.endswith('.csv'):
@@ -135,38 +91,115 @@ async def analyze_gene_file(file: UploadFile = File(...)):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Lỗi xử lý file: {str(e)}")
 
-@router.get("/{gene_name}/literature")
-def get_literature(gene_name: str):
-    return ncbi_service.get_pubmed_literature(gene_name)
 
-@router.get("/{gene_name}/network")
-def get_network(gene_name: str):
-    return ncbi_service.get_string_network(gene_name)
+# --- Static GET routes (Must come before /{param} to prevent route shadowing) ---
 
-@router.get("/{gene_name}/expression")
-def get_expression(gene_name: str):
-    return ncbi_service.get_geo_expression(gene_name)
+@router.get("/chromosomes")
+def get_chromosomes():
+    try:
+        return gene_cache.get_chromosomes_list()
+    except Exception as e:
+        print(f"Error getting chromosomes: {e}")
+        return []
 
-@router.get("/{gene_id}/domains")
-@router.get("/domains/{gene_id}")
-def get_domains(gene_id: str):
-    return ncbi_service.get_protein_domains(gene_id)
+@router.get("/search")
+def search_genes(
+    q: str = Query(..., min_length=1),
+    field: str = Query("all"),
+    limit: int = Query(50, ge=1, le=1000)
+):
+    try:
+        genes = ncbi_service.search_genes(q, field=field, limit=limit)
+        for g in genes:
+            if "ncbi_url" not in g:
+                g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
+        return genes
+    except Exception as e:
+        return [{
+            "uid": q,
+            "name": f"Gene {q}",
+            "description": f"Lỗi tìm kiếm: {str(e)[:80]}...",
+            "organism": {"scientificname": "Manihot esculenta"}
+        }]
 
-import blast_service
+@router.get("/all")
+def get_all_genes(
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=1000),
+    chromosome: Optional[str] = Query(None),
+    search: Optional[str] = Query(None)
+):
+    try:
+        data = ncbi_service.get_popular_genes(
+            limit=limit,
+            page=page,
+            search=search or "",
+            chromosome=chromosome or ""
+        )
+        if "genes" in data:
+            for g in data["genes"]:
+                if "ncbi_url" not in g:
+                    g["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{g.get('uid', '')}"
+        return data
+    except Exception as e:
+        return {
+            "total": 0,
+            "page": page,
+            "limit": limit,
+            "total_pages": 1,
+            "chromosome": chromosome or "all",
+            "genes": [],
+            "error": str(e)
+        }
 
 @router.get("/stats")
 def get_gene_stats():
     try:
         return advanced_tools.get_database_stats()
     except Exception as e:
-        return {"total_searches_cached": 0, "total_genes_indexed": 0, "total_fastas_downloaded": 0, "error": str(e)}
+        return {
+            "total_searches_cached": 0,
+            "total_genes_indexed": 0,
+            "total_fastas_downloaded": 0,
+            "error": str(e)
+        }
 
-class BlastRequest(BaseModel):
-    sequence: str
-    chromosome: Optional[str] = None
-    max_hits: Optional[int] = 50
-    e_value_cutoff: Optional[float] = 10.0
-    word_size: Optional[int] = 7
+
+# --- POST Endpoints ---
+
+@router.post("/analyze-file")
+async def analyze_gene_file(file: UploadFile = File(...)):
+    return await _process_uploaded_gene_file(file)
+
+@router.post("/analyze-sequence")
+@router.post("/sequence/analyze")
+def analyze_sequence_explicit(req: SequenceAnalyzeRequest):
+    return advanced_seq_service.analyze_sequence(
+        req.sequence,
+        req.gene_id or "Custom",
+        req.header or "Custom Sequence"
+    )
+
+@router.post("/analyze")
+async def analyze_unified(request: Request):
+    content_type = request.headers.get("content-type", "").lower()
+    if "application/json" in content_type:
+        try:
+            body = await request.json()
+        except Exception:
+            raise HTTPException(status_code=400, detail="Dữ liệu JSON không hợp lệ")
+        seq = body.get("sequence", "")
+        if not seq:
+            raise HTTPException(status_code=400, detail="Vui lòng cung cấp chuỗi trình tự (sequence)")
+        gene_id = body.get("gene_id", "Custom")
+        header = body.get("header", "Custom Sequence")
+        return advanced_seq_service.analyze_sequence(seq, gene_id, header)
+    else:
+        form = await request.form()
+        file = form.get("file")
+        if not file or not hasattr(file, "filename"):
+            raise HTTPException(status_code=400, detail="Vui lòng cung cấp file upload hoặc chuỗi sequence JSON")
+        return await _process_uploaded_gene_file(file)
 
 @router.post("/blast")
 def blast_search(req: BlastRequest):
@@ -180,14 +213,6 @@ def blast_search(req: BlastRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-class PrimerSpecificityRequest(BaseModel):
-    forwardPrimer: str
-    reversePrimer: str
-    targetGeneId: Optional[str] = None
-    minAmpliconSize: Optional[int] = 50
-    maxAmpliconSize: Optional[int] = 3000
-    maxMismatch: Optional[int] = 3
 
 @router.post("/primer-specificity")
 @router.post("/primer-blast")
@@ -203,20 +228,6 @@ def check_primer_specificity(req: PrimerSpecificityRequest):
         )
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
-
-class PrimerDesignRequest(BaseModel):
-    sequence: str
-    productMinSize: int
-    productMaxSize: int
-    primerMinSize: int
-    primerMaxSize: int
-    primerOptSize: int
-    primerMinTm: float
-    primerMaxTm: float
-    primerOptTm: float
-    primerMinGC: float
-    primerMaxGC: float
-    maxTmDiff: float
 
 @router.post("/primer-design")
 def primer_design(req: PrimerDesignRequest):
@@ -238,3 +249,74 @@ def primer_design(req: PrimerDesignRequest):
         return {"matches": results}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
+
+
+# --- Parameterized Dynamic Endpoints ---
+
+@router.get("/ncbi/{gene_id}")
+@router.get("/{gene_id}/ncbi")
+@router.get("/{gene_id}/analyze")
+def analyze_gene_sequence(gene_id: str):
+    try:
+        fasta_data = ncbi_service.get_fasta(gene_id)
+        fasta_text = fasta_data.get("fasta", "")
+        
+        if '\\n' in fasta_text and '\n' not in fasta_text:
+            lines = fasta_text.strip().split('\\n')
+        else:
+            lines = fasta_text.strip().split('\n')
+        
+        header = lines[0] if lines else f">{gene_id}"
+        sequence = "".join(lines[1:]).replace(" ", "").replace("\r", "").replace("\\r", "").upper() if len(lines) > 1 else fasta_text.upper()
+        sequence = re.sub(r'[^A-Z]', '', sequence)
+        
+        result = advanced_seq_service.analyze_sequence(sequence, gene_id, header)
+        result["gene_name"] = fasta_data.get("gene_name", gene_id)
+        result["organism"] = fasta_data.get("organism", "Manihot esculenta")
+        result["chromosome"] = fasta_data.get("chromosome", "Unknown")
+        result["accession"] = fasta_data.get("accession")
+        result["chr_start"] = fasta_data.get("chr_start")
+        result["chr_stop"] = fasta_data.get("chr_stop")
+        result["fasta"] = fasta_text
+        
+        return result
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/{gene_id}/fasta")
+def get_gene_fasta(gene_id: str):
+    try:
+        return ncbi_service.get_fasta(gene_id)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+@router.get("/domains/{gene_id}")
+@router.get("/{gene_id}/domains")
+def get_domains(gene_id: str):
+    domains = ncbi_service.get_protein_domains(gene_id)
+    return {"domains": domains}
+
+@router.get("/{gene_name}/literature")
+def get_literature(gene_name: str):
+    return ncbi_service.get_pubmed_literature(gene_name)
+
+@router.get("/{gene_name}/network")
+def get_network(gene_name: str):
+    return ncbi_service.get_string_network(gene_name)
+
+@router.get("/{gene_name}/expression")
+def get_geo_expression(gene_name: str):
+    return ncbi_service.get_geo_expression(gene_name)
+
+@router.get("/{gene_id}")
+def get_gene_details(gene_id: str):
+    res = gene_cache.resolve_gene_id(gene_id)
+    if res:
+        if "ncbi_url" not in res:
+            res["ncbi_url"] = f"https://www.ncbi.nlm.nih.gov/gene/{res.get('uid', gene_id)}"
+        return res
+    if str(gene_id).isdigit():
+        summaries = ncbi_service._fetch_gene_summaries([gene_id])
+        if summaries:
+            return summaries[0]
+    raise HTTPException(status_code=404, detail=f"Không tìm thấy thông tin gen cho '{gene_id}'")

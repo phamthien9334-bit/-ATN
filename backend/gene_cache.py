@@ -52,6 +52,15 @@ def init_db():
         if col not in cols:
             cursor.execute(f'ALTER TABLE gene_summary_cache ADD COLUMN {col} TEXT')
 
+    # Backfill locus_tag from data_json if column is empty
+    try:
+        cursor.execute("SELECT COUNT(*) FROM gene_summary_cache WHERE locus_tag IS NULL")
+        null_count = cursor.fetchone()[0]
+        if null_count > 0:
+            cursor.execute("UPDATE gene_summary_cache SET locus_tag = json_extract(data_json, '$.locus_tag') WHERE locus_tag IS NULL")
+    except Exception as e:
+        print(f"Locus tag backfill migration note: {e}")
+
     cursor.execute('''
         CREATE TABLE IF NOT EXISTS gene_fasta_cache (
             uid TEXT PRIMARY KEY,
@@ -308,17 +317,27 @@ def search_local_genes(query: str, field: str = "all", limit: int = 50):
         return []
     
     clean_query = query.strip()
+    loc_match = re.search(r'^LOC(\d+)$', clean_query, re.IGNORECASE)
+    loc_num = loc_match.group(1) if loc_match else None
+
     query_param = f"%{clean_query}%"
     conn = sqlite3.connect(DB_PATH)
     cursor = conn.cursor()
     
     if field == "id":
-        cursor.execute('''
-            SELECT data_json FROM gene_summary_cache 
-            WHERE uid LIKE ? OR locus_tag LIKE ?
-            ORDER BY CASE WHEN uid = ? THEN 1 WHEN uid LIKE ? THEN 2 ELSE 3 END
-            LIMIT ?
-        ''', (query_param, query_param, clean_query, f"{clean_query}%", limit))
+        if loc_num:
+            cursor.execute('''
+                SELECT data_json FROM gene_summary_cache 
+                WHERE uid = ? OR uid LIKE ? OR locus_tag LIKE ?
+                LIMIT ?
+            ''', (loc_num, f"{loc_num}%", query_param, limit))
+        else:
+            cursor.execute('''
+                SELECT data_json FROM gene_summary_cache 
+                WHERE uid LIKE ? OR locus_tag LIKE ?
+                ORDER BY CASE WHEN uid = ? THEN 1 WHEN uid LIKE ? THEN 2 ELSE 3 END
+                LIMIT ?
+            ''', (query_param, query_param, clean_query, f"{clean_query}%", limit))
     elif field == "name":
         cursor.execute('''
             SELECT data_json FROM gene_summary_cache 
@@ -339,22 +358,30 @@ def search_local_genes(query: str, field: str = "all", limit: int = 50):
             LIMIT ?
         ''', (clean_query, query_param, limit))
     else: # all
-        cursor.execute('''
-            SELECT data_json FROM gene_summary_cache 
-            WHERE uid LIKE ? 
-               OR name LIKE ? 
-               OR description LIKE ? 
-               OR locus_tag LIKE ?
-            ORDER BY 
-                CASE 
-                    WHEN uid = ? THEN 1
-                    WHEN name = ? COLLATE NOCASE THEN 2
-                    WHEN name LIKE ? THEN 3
-                    WHEN uid LIKE ? THEN 4
-                    ELSE 5 
-                END
-            LIMIT ?
-        ''', (query_param, query_param, query_param, query_param, clean_query, clean_query, f"{clean_query}%", f"{clean_query}%", limit))
+        if loc_num:
+            cursor.execute('''
+                SELECT data_json FROM gene_summary_cache 
+                WHERE uid = ? OR uid LIKE ? OR name LIKE ? OR locus_tag LIKE ?
+                LIMIT ?
+            ''', (loc_num, f"{loc_num}%", query_param, query_param, limit))
+        else:
+            cursor.execute('''
+                SELECT data_json FROM gene_summary_cache 
+                WHERE uid LIKE ? 
+                   OR name LIKE ? 
+                   OR description LIKE ? 
+                   OR locus_tag LIKE ?
+                ORDER BY 
+                    CASE 
+                        WHEN uid = ? THEN 1
+                        WHEN name = ? COLLATE NOCASE THEN 2
+                        WHEN locus_tag = ? COLLATE NOCASE THEN 3
+                        WHEN name LIKE ? THEN 4
+                        WHEN uid LIKE ? THEN 5
+                        ELSE 6 
+                    END
+                LIMIT ?
+            ''', (query_param, query_param, query_param, query_param, clean_query, clean_query, clean_query, f"{clean_query}%", f"{clean_query}%", limit))
         
     rows = cursor.fetchall()
     conn.close()

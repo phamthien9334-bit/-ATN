@@ -98,6 +98,7 @@ def search_genes(query: str, field: str = "all", limit: int = 50):
     try:
         uniprot_results = uniprot_search_genes(query)
         if uniprot_results:
+            gene_cache.set_search_cache(cache_key, uniprot_results)
             return uniprot_results
     except Exception as e:
         print(f"UniProt fallback failed: {e}")
@@ -106,6 +107,7 @@ def search_genes(query: str, field: str = "all", limit: int = 50):
     try:
         ensembl_results = ensembl_search_genes(query)
         if ensembl_results:
+            gene_cache.set_search_cache(cache_key, ensembl_results)
             return ensembl_results
     except Exception as e:
         print(f"Ensembl fallback failed: {e}")
