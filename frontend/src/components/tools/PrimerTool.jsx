@@ -10,9 +10,20 @@ import ColoredSequence, { NucleotideLegend, ColoredSequenceInput } from '../comm
 export default function PrimerTool({ initialSequence = '', targetGene = null, onSendToBlast }) {
   const { t } = useTranslation();
   const resultsRef = useRef(null);
+  const toolTopRef = useRef(null);
 
   // Navigation / Tabs
   const [activeTab, setActiveTab] = useState('design'); // 'design' or 'specificity'
+
+  const handleTabChange = (newTab) => {
+    setActiveTab(newTab);
+    if (toolTopRef.current) {
+      const rect = toolTopRef.current.getBoundingClientRect();
+      if (rect.top < 0) {
+        toolTopRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
 
   // Primer Design States
   const [sequence, setSequence] = useState(initialSequence || '');
@@ -132,9 +143,6 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
         // Pre-fill tab 2 with best match
         setSpecForward(matches[0].forward);
         setSpecReverse(matches[0].reverse);
-        setTimeout(() => {
-          resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 150);
       }
     } catch {
       setError('Có lỗi xảy ra khi kết nối tới máy chủ (Backend). Vui lòng thử lại sau.');
@@ -217,7 +225,7 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
   };
 
   return (
-    <div className="w-full space-y-8">
+    <div ref={toolTopRef} className="w-full space-y-8 scroll-mt-24">
       <div className="bg-gradient-to-r from-blue-600 via-indigo-600 to-primary p-6 md:p-8 rounded-3xl text-white shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div className="flex items-center gap-5">
           <div className="w-14 h-14 bg-white/10 rounded-2xl flex items-center justify-center text-2xl backdrop-blur-md border border-white/20 shrink-0">
@@ -241,7 +249,7 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
       <div className="flex bg-gray-100 p-1.5 rounded-2xl max-w-xl">
         <button
           type="button"
-          onClick={() => setActiveTab('design')}
+          onClick={() => handleTabChange('design')}
           className={`flex-1 py-2.5 px-5 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'design' 
               ? 'bg-white text-gray-900 shadow-sm' 
@@ -252,7 +260,7 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
         </button>
         <button
           type="button"
-          onClick={() => setActiveTab('specificity')}
+          onClick={() => handleTabChange('specificity')}
           className={`flex-1 py-2.5 px-5 rounded-xl font-semibold text-sm transition-all flex items-center justify-center gap-2 ${
             activeTab === 'specificity' 
               ? 'bg-primary text-white shadow-sm' 
@@ -443,7 +451,7 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
                           onClick={() => {
                             setSpecForward(p.forward);
                             setSpecReverse(p.reverse);
-                            setActiveTab('specificity');
+                            handleTabChange('specificity');
                             runSpecificityCheck(p.forward, p.reverse);
                           }}
                           className="px-3.5 py-1.5 bg-blue-50 hover:bg-blue-600 hover:text-white text-blue-700 font-semibold rounded-xl text-xs transition-all border border-blue-200 flex items-center gap-1.5 shadow-sm"

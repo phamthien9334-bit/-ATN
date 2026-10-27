@@ -315,7 +315,7 @@ export default function GeneLookup() {
   };
 
   return (
-    <AnimatedPage className="min-h-screen flex flex-col w-full relative overflow-hidden bg-gradient-to-br from-green-50 to-white pb-20 border-b border-gray-100">
+    <AnimatedPage className="min-h-screen flex flex-col w-full relative overflow-x-clip bg-gradient-to-br from-green-50 to-white pb-20 border-b border-gray-100">
       <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none z-0"></div>
       <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-50/50 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4 pointer-events-none z-0"></div>
 
@@ -482,8 +482,8 @@ export default function GeneLookup() {
               )}
 
               {/* Mode Toggle Tabs */}
-              <div className="flex flex-col md:flex-row gap-4 items-center justify-center w-full max-w-4xl mb-8 z-20">
-                <div className="flex bg-white rounded-full p-1.5 shadow-md border border-gray-200/80 w-full flex-wrap justify-center gap-1">
+              <div className="sticky top-2 sm:top-4 z-30 flex flex-col md:flex-row gap-4 items-center justify-center w-full max-w-4xl mb-8">
+                <div className="flex bg-white/95 backdrop-blur-md rounded-full p-1.5 shadow-md border border-gray-200/80 w-full flex-wrap justify-center gap-1">
                   <button
                     onClick={() => { setMode('search'); setIsExploreMode(false); setError(null); }}
                     className={`flex-1 min-w-[120px] py-3 px-5 rounded-full font-semibold text-sm md:text-base transition-all flex items-center justify-center gap-2 ${mode === 'search' && !isExploreMode ? 'bg-primary text-white shadow-md' : 'text-gray-600 hover:text-primary'}`}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { AnimatePresence } from 'framer-motion';
 import { 
   FaArrowLeft, FaInfoCircle, FaDna, FaMapMarkerAlt, 
@@ -27,6 +27,7 @@ export default function GeneDashboard({
   const { t } = useTranslation();
   
   // Tab State
+  const tabNavRef = useRef(null);
   const [activeTab, setActiveTab] = useState(() => {
     return sessionStorage.getItem('geneActiveTab') || 'overview';
   });
@@ -34,6 +35,16 @@ export default function GeneDashboard({
   useEffect(() => {
     sessionStorage.setItem('geneActiveTab', activeTab);
   }, [activeTab]);
+
+  const handleTabClick = (tabId) => {
+    setActiveTab(tabId);
+    if (tabNavRef.current) {
+      const rect = tabNavRef.current.getBoundingClientRect();
+      if (rect.top < 10) {
+        tabNavRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+  };
 
   // Sequence Analysis State
   const [analysisData, setAnalysisData] = useState(null);
@@ -238,7 +249,10 @@ export default function GeneDashboard({
       </div>
 
       {/* Horizontal Tab Navigation Bar - Balanced & Evenly Distributed Across Full Width */}
-      <div className="w-full bg-white/95 backdrop-blur-md rounded-2xl md:rounded-3xl p-2 border border-gray-100 shadow-sm">
+      <div 
+        ref={tabNavRef}
+        className="sticky top-2 sm:top-4 z-40 w-full bg-white/95 backdrop-blur-md rounded-2xl md:rounded-3xl p-2 border border-gray-200/80 shadow-md transition-shadow scroll-mt-2 sm:scroll-mt-4"
+      >
         <nav 
           aria-label="Gene details tabs" 
           className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5 md:gap-2"
@@ -248,7 +262,7 @@ export default function GeneDashboard({
             return (
               <button
                 key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => handleTabClick(tab.id)}
                 className={`group flex flex-col items-center justify-center text-center py-3 px-2 rounded-xl md:rounded-2xl transition-all duration-200 relative ${
                   isActive
                     ? 'bg-primary text-white shadow-md shadow-primary/25 font-bold scale-[1.02]'
@@ -282,7 +296,7 @@ export default function GeneDashboard({
               isInWorkspace={isInWorkspace}
               onAddToWorkspace={onAddToWorkspace}
               onRemoveFromWorkspace={onRemoveFromWorkspace}
-              onNavigateTab={(tabId) => setActiveTab(tabId)}
+              onNavigateTab={(tabId) => handleTabClick(tabId)}
             />
           )}
 

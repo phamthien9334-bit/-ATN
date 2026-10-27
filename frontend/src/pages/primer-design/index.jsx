@@ -90,9 +90,6 @@ export default function PrimerDesign() {
         setError('Không tìm thấy cặp mồi nào tối ưu với các thông số này. Hãy thử nới lỏng thông số Tm hoặc GC.');
       } else {
         setResults(data.matches);
-        setTimeout(() => {
-          resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 150);
       }
     } catch {
       setError('Có lỗi xảy ra khi kết nối tới máy chủ (Backend). Vui lòng thử lại sau.');
