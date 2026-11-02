@@ -1,173 +1,373 @@
-# 🌿 Cassava Hub (Trung Tâm Tri Thức & Hệ Gen Cây Sắn)
+# 🌿 Cassava Hub — Trung Tâm Tri Thức & Hệ Gen Cây Sắn (*Manihot esculenta*)
 
 <div align="center">
 
-![License](https://img.shields.io/badge/license-MIT-green.svg)
-![Python](https://img.shields.io/badge/python-3.11%20%7C%203.12-blue.svg)
-![React](https://img.shields.io/badge/react-18.x-61dafb.svg)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.100%2B-009688.svg)
-![Docker](https://img.shields.io/badge/docker-compose-2496ed.svg)
-![Status](https://img.shields.io/badge/status-production--ready-brightgreen.svg)
+![License](https://img.shields.io/badge/License-MIT-10b981.svg)
+![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776ab.svg)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.110%2B-009688.svg)
+![React](https://img.shields.io/badge/React-19.x-61dafb.svg)
+![Vite](https://img.shields.io/badge/Vite-8.x-646cff.svg)
+![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-4.x-38bdf8.svg)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ed.svg)
+![Status](https://img.shields.io/badge/Status-Production_Ready-brightgreen.svg)
 
-**A Modern, Full-Stack Bioinformatics Platform & Knowledge Hub for Cassava (*Manihot esculenta*)**
+**Nền tảng Tin sinh học (Bioinformatics), Tra cứu Hệ gen và Trợ lý Trí tuệ Nhân tạo toàn diện cho Cây Sắn (*Manihot esculenta*)**  
+*A Full-Stack Genomics, Sequence Analysis, Primer Design, Local BLAST & AI Knowledge Platform for Cassava Research and Agriculture.*
 
-*Nền tảng tra cứu hệ gen, phân tích tin sinh học chuyên sâu và quản lý tri thức cây sắn toàn diện.*
-
-[Features](#-key-features) • [Architecture](#-architecture) • [Quick Start](#-quick-start) • [Offline Mode](#-100-offline-bioinformatics) • [API Documentation](#-api-endpoints) • [Tech Stack](#-tech-stack)
+[Tổng Quan](#-tổng-quan--overview) •
+[Tính Năng](#-tính-năng-chi-tiết--core-features) •
+[Kiến Trúc](#-kiến-trúc-hệ-thống--system-architecture) •
+[Cấu Trúc Dự Án](#-cấu-trúc-thư-mục--project-structure) •
+[Cài Đặt & Chạy](#-hướng-dẫn-cài-đặt--quick-start) •
+[Tài Liệu API](#-danh-sách-api--api-reference)
 
 </div>
 
 ---
 
-## 🌟 Overview / Tổng Quan
+## 🌟 Tổng Quan / Overview
 
-**Cassava Hub** is a comprehensive biological and agricultural platform dedicated to *Manihot esculenta* (Cassava), one of the world's most vital staple crops. It integrates full-scale genomics data with 36,299 curated cassava genes, an interactive **IGV.js Genome Browser**, advanced sequence physicochemical analyzers, PCR primer design tools, local BLAST search, and an AI-driven agricultural consultant.
+**Cassava Hub** là nền tảng tích hợp dữ liệu hệ gen và tri thức nông nghiệp chuyên sâu dành cho cây sắn (*Manihot esculenta* — một trong những cây lương thực và công nghiệp chiến lược trên toàn cầu). Hệ thống kết hợp cơ sở dữ liệu **36.299+ gen** đã được lập chỉ mục ngoại tuyến với bộ công cụ phân tích sinh học phân tử chuyên nghiệp:
 
-**Cassava Hub** là hệ thống web chuyên biệt phục vụ nghiên cứu di truyền học và canh tác nông nghiệp cây sắn. Nền tảng tích hợp hơn **36.299 gen**, trình duyệt bản đồ gen tương tác **IGV.js**, công cụ thiết kế mồi PCR, tìm kiếm tương đồng cục bộ **Local BLAST**, và trợ lý trí tuệ nhân tạo chuyên sâu về sâu bệnh và giống sắn.
-
----
-
-## 🚀 Key Features / Tính Năng Nổi Bật
-
-### 🧬 1. Genomic Browser & Analysis (Trình Duyệt Gen & Tin Sinh Học)
-- **36,299+ Indexed Cassava Genes**: Fast lookup by NCBI UID, Locus Tag (e.g., `Manes.01G000100`), Gene Symbol, or Chromosome (Chr 1 - Chr 18).
-- **Interactive IGV.js Genome Browser**: Real-time nucleotide visualization, chromosome location track, and coordinate zooming.
-- **Deep Sequence Analytics**: Instant calculation of GC content, melting temperature ($T_m$), length, and amino acid composition.
-- **Protein Profiling**: Isoelectric point ($pI$), Molecular Weight, Gravy, Aromaticity, and Instability Index.
-- **Bioinformatics Utilities**: Codon Usage frequency calculation, restriction enzyme digest mapping (EcoRI, BamHI, HindIII, TaqI, NotI, XhoI).
-- **Experimental Suite**: PCR Primer Designer (optimal $T_m$, GC%, size limits), Local BLAST homology search, and AlphaFold 3D structure links.
-
-### 🧪 2. Custom Sequence Analyzer (Phân Tích Tùy Chỉnh)
-- Input arbitrary DNA/RNA sequences to calculate GC content, nucleotide counts, Reverse Complement, and RNA transcripts directly on-premise without external dependencies.
-
-### 🌾 3. Cassava Varieties & Disease Encyclopedia (Bệnh Hại & Giống Cây Trồng)
-- Comprehensive database of high-yield varieties (KM94, KM419, HN3, HN5, etc.) and major diseases (Cassava Mosaic Disease - CMD, Witches' Broom, Anthracnose, Root Rot).
-
-### 🤖 4. AI Agricultural & Biological Assistant (Trợ Lý AI Chuyên Sâu)
-- Multi-turn AI Chat system with local caching and domain knowledge in crop disease diagnosis and genetics.
+- **Tra cứu & Trình duyệt Hệ gen (Genome Browser):** Tìm kiếm tức thời trên 18 nhiễm sắc thể, tích hợp **IGV.js** trực quan hóa vị trí gen.
+- **Phân tích Trình tự & Protein chuyên sâu:** Tính toán thành phần nucleotide, hàm lượng GC, nhiệt độ nóng chảy ($T_m$), tìm khung đọc mở (ORF), bảng sử dụng bộ ba mã hóa (Codon Usage / RSCU), bản đồ cắt enzyme giới hạn (Restriction Sites) và đặc tính hóa lý protein.
+- **Thiết kế Mồi PCR & Kiểm tra Độ đặc hiệu (Primer Design & In-Silico Specificity):** Thuật toán nhiệt động học Nearest-Neighbor (SantaLucia 1998) kết hợp kiểm tra bắt cặp chéo toàn hệ gen (Primer-BLAST).
+- **Local Nucleotide BLAST:** Tìm kiếm tương đồng trình tự tốc độ cao ngay trên cơ sở dữ liệu cục bộ mà không phụ thuộc mạng.
+- **Bách khoa Giống & Bệnh hại Sắn:** Cẩm nang nhận diện bệnh khảm lá sắn (CMD), chổi rồng, thối củ, cháy lá vi khuẩn và các giống sắn chủ lực (KM94, KM140, KM419, HN3, HN5, HLS11...).
+- **Trợ lý AI Đa phương thức (Gemini AI):** Tư vấn kỹ thuật canh tác, giải đáp sinh học phân tử và chẩn đoán bệnh qua hình ảnh lá/thân/củ.
 
 ---
 
-## ⚡ 100% Offline Bioinformatics (Khả Năng Chạy Ngoại Tuyến)
+## 🚀 Tính Năng Chi Tiết / Core Features
 
-Cassava Hub is architected for zero-latency (<5ms) and 100% offline resilience:
-- **Pre-cached Database**: All 36,299 genes have pre-generated FASTA nucleotide sequences, protein domain profiles, and genomic coordinates in SQLite (`backend/gene_cache.db`).
-- **Zero API Dependency for Core Features**: If NCBI/UniProt APIs are down or rate-limited, all genome exploration, sequence analysis, restriction mapping, and primer design continue to operate without disruption.
+### 🧬 1. Tra Cứu Hệ Gen & Phân Tích Đa Chiều (`/gene-lookup`)
+- **36.299+ Gen *Manihot esculenta* (v6.1):** Tìm kiếm siêu tốc (`< 5ms`) theo NCBI Gene UID (VD: `110609238`), Locus Tag (VD: `Manes.01G000100`), Ký hiệu gen (Gene Symbol), Nhiễm sắc thể (`Chr 1` – `Chr 18`) hoặc từ khóa chức năng.
+- **Trình duyệt IGV.js tương tác:** Hiển thị trực tiếp tọa độ nhiễm sắc thể, phóng to/thu nhỏ vùng trình tự nucleotide.
+- **Phân tích Trình tự DNA/RNA & Protein:**
+  - Thành phần phần trăm `A`, `T`, `G`, `C`, tỷ lệ `GC%`, `AT%`, phân bố GC theo cửa sổ trượt (GC Sliding Window).
+  - Tạo chuỗi bổ sung đảo ngược (*Reverse Complement*), phiên mã mRNA và dịch mã 3 khung đọc (*3-Frame Translation*).
+  - Tự động phát hiện các khung đọc mở (**ORF Finder**) trên cả mạch thuận (`+`) và mạch ngược (`-`).
+  - Thống kê tần suất sử dụng bộ ba mã hóa (**Codon Usage & RSCU**).
+  - Lập bản đồ vị trí cắt của các **Enzyme giới hạn** phổ biến (`EcoRI`, `BamHI`, `HindIII`, `TaqI`, `NotI`, `XhoI`...).
+  - Tính toán chỉ số hóa lý Protein: Khối lượng phân tử (MW), Điểm đẳng điện ($pI$), Chỉ số bất ổn định (Instability Index), GRAVY, Aromaticity và cấu trúc bậc hai dự đoán (Helix, Turn, Sheet).
+- **Tích hợp Dữ liệu Mở rộng:** Vùng bảo tồn chức năng (**Conserved Protein Domains**), mạng lưới tương tác protein (**STRING-DB**), biểu hiện gen (**GEO Expression**) và tài liệu khoa học (**PubMed Literature**).
+- **Phân tích Tệp Hàng loạt (Batch Upload) & Workspace:** Tải lên tệp `.csv`, `.xlsx`, `.xls` để tự động nhận diện mã gen, thống kê dữ liệu khuyết và tải xuống FASTA hàng loạt.
+
+### 🧪 2. Thiết Kế Mồi PCR & Kiểm Tra Độ Đặc Hiệu (`/primer-design`)
+- **Thiết kế cặp mồi tự động (Forward & Reverse Primer):**
+  - Tùy chỉnh kích thước sản phẩm khuếch đại (Amplicon size), chiều dài mồi (`Min` / `Opt` / `Max`), ngưỡng nhiệt độ nóng chảy $T_m$, hàm lượng `GC%` và độ lệch $\Delta T_m$ tối đa.
+  - Tính toán $T_m$ chính xác bằng mô hình nhiệt động học **Nearest-Neighbor ($\Delta H^\circ, \Delta S^\circ$ - SantaLucia 1998)** có hiệu chỉnh nồng độ muối $[Na^+]$.
+  - Đánh giá khóa GC đầu 3' (*GC Clamp*), điểm phạt tự bắt cặp (*Self-Complementarity / Hairpin / 3' Dimer*) và xếp hạng cặp mồi tối ưu.
+- **Kiểm tra Độ đặc hiệu In-Silico (Primer-BLAST):**
+  - Quét cặp mồi trực tiếp trên toàn bộ cơ sở dữ liệu gen sắn để phát hiện sản phẩm mục tiêu (*On-target*) và cảnh báo các vị trí bắt cặp ngoài ý muốn (*Off-target amplicons*) theo số lỗi bắt cặp (*mismatch*) cho phép.
+  - Sơ đồ trực quan hóa vị trí cặp mồi và vùng khuếch đại trên trình tự mẫu.
+
+### 🔍 3. Tìm Kiếm Tương Đồng Trình Tự — Local BLAST (`/blast`)
+- **Thuật toán Seed-and-Extend nội bộ:** Đối chiếu trình tự truy vấn (FASTA hoặc chuỗi thô) với toàn bộ hệ gen sắn được lưu trữ cục bộ.
+- **Tùy chỉnh Tham số Linh hoạt:** Lọc theo nhiễm sắc thể, ngưỡng kỳ vọng (*E-value cutoff*), kích thước từ hạt giống (*Word size*) và số lượng kết quả tối đa (*Max hits*).
+- **Trực quan hóa Kết quả:** Bảng điểm *Bit score*, *E-value*, *% Identity*, chiều dài gióng hàng (*Alignment length*), biểu đồ thanh độ bao phủ và khung xem đối chiếu từng cặp base (`Query` vs `Subject`).
+
+### 🌾 4. Bách Khoa Giống Sắn & Sâu Bệnh Hại (`/varieties` & `/diseases`)
+- **Danh mục Giống Sắn (`/varieties`):** Thông tin nguồn gốc, thời gian sinh trưởng, năng suất củ tươi, hàm lượng tinh bột, khả năng chống chịu và vùng trồng khuyến nghị cho các giống phổ biến (`KM94`, `KM140`, `KM419`, `HN1`, `HN3`, `HN5`, `HLS11`, `BK`...).
+- **Cẩm nang Bệnh hại (`/diseases`):** Hồ sơ chi tiết về tác nhân gây bệnh (virus, vi khuẩn, nấm, phytoplasma), triệu chứng điển hình trên lá/thân/củ, cơ chế lây truyền và phác đồ quản lý dịch hại tổng hợp (IPM).
+
+### 🤖 5. Trợ Lý AI Chuyên Gia Sắn (`/chat-ai`)
+- Tích hợp mô hình **Google Gemini (`gemini-3.6-flash`)** hỗ trợ hội thoại đa lượt (*multi-turn*) bằng Tiếng Việt và Tiếng Anh.
+- **Chẩn đoán qua Hình ảnh (Multimodal Vision):** Cho phép tải lên ảnh chụp lá, thân hoặc củ sắn (`JPEG`, `PNG`, `WebP` tối đa 5MB) để AI phân tích triệu chứng và gợi ý hướng xử lý.
+- **Bộ nhớ đệm Thông minh (`chat_cache.db`):** Lưu trữ và truy xuất nhanh các câu hỏi – trả lời phổ biến, giảm độ trễ và tiết kiệm tài nguyên API.
+
+### 🔐 6. Xác Thực Người Dùng & Đa Ngôn Ngữ
+- **Xác thực bảo mật (`/login`, `/register`):** Đăng ký tài khoản kèm xác thực mã **OTP qua Email (SMTP)**, mã hóa mật khẩu với `bcrypt` và cấp phát **JWT Bearer Token**.
+- **Đa ngôn ngữ (i18n):** Chuyển đổi mượt mà giữa **Tiếng Việt (`vi`)** và **Tiếng Anh (`en`)** trên toàn bộ giao diện.
 
 ---
 
-## 🏗️ Architecture / Kiến Trúc Hệ Thống
+## 🏗️ Kiến Trúc Hệ Thống / System Architecture
 
 ```mermaid
-graph TD
-    User([User Browser]) -->|HTTP / HTTPS| NGINX[NGINX Reverse Proxy / Port 80]
-    NGINX -->|/| Frontend[React 18 + Vite SPA]
-    NGINX -->|/api| Backend[FastAPI Async Server / Gunicorn]
-    Backend --> LocalDB[(SQLite Local Database\n36,299 Genes, FASTA, Domains)]
-    Backend --> Redis[(Redis Cache / Optional)]
-    Backend --> BioPython[Biopython Computational Engine]
-    Backend -.->|Optional Online Fallback| NCBI[NCBI Entrez / UniProt / STRING-DB]
+flowchart TD
+    Client["Trình duyệt Người dùng (Browser)"] -->|HTTP / HTTPS| Proxy["Nginx Reverse Proxy (Port 80)"]
+    
+    subgraph Frontend_Layer ["Frontend SPA (React 19 + Vite + Tailwind v4)"]
+        Proxy -->|/| UI["Giao diện Web (Gene Lookup, Primer, BLAST, Chat AI)"]
+        UI --> IGV["IGV.js Genome Browser"]
+        UI --> Charts["Chart.js Visualizations"]
+    end
+
+    subgraph Backend_Layer ["Backend API (FastAPI + Uvicorn / Gunicorn)"]
+        Proxy -->|/api/*| API["FastAPI Router Gateway"]
+        API --> AuthRouter["/api/auth (JWT + OTP Email)"]
+        API --> GenesRouter["/api/genes (Genomics + BLAST + Primer)"]
+        API --> WorkspaceRouter["/api/sequence & /api/workspace"]
+        API --> ChatRouter["/api/chat (Gemini Multimodal AI)"]
+    end
+
+    subgraph Data_Compute_Layer ["Data & Bioinformatics Engine"]
+        GenesRouter --> BioEngine["Biopython + Primer Designer + Local BLAST"]
+        BioEngine --> GeneCacheDB[("SQLite: gene_cache.db\n36,299+ Genes, FASTA & Domains")]
+        AuthRouter --> AppDB[("PostgreSQL / SQLite: cassava_app.db\nUsers & OTP Verification")]
+        ChatRouter --> ChatCacheDB[("SQLite: chat_cache.db\nCached AI Q&A")]
+        API -.->|Optional Cache| Redis[("Redis 7 Cache")]
+        BioEngine -.->|Online Fallback| External["NCBI Entrez / UniProt / STRING-DB"]
+        ChatRouter -.->|AI Inference| Gemini["Google Gemini API"]
+    end
+```
+
+### ⚡ Cơ Chế 100% Offline Bioinformatics
+Toàn bộ **36.299+ gen**, trình tự FASTA, thông tin nhiễm sắc thể và domain protein của *Manihot esculenta* đã được tiền xử lý và đánh chỉ mục B-Tree trong `backend/gene_cache.db` (kèm bộ đệm RAM khi khởi động). Nhờ đó:
+- Các tác vụ tra cứu gen, phân tích trình tự, cắt enzyme giới hạn, thiết kế mồi PCR và chạy Local BLAST hoạt động **100% độc lập** ngay cả khi không có kết nối Internet hoặc khi NCBI bảo trì.
+- Khi có kết nối mạng, hệ thống tự động bổ sung dữ liệu mở rộng từ NCBI Entrez, PubMed, GEO và STRING-DB.
+
+---
+
+## 📂 Cấu Trúc Thư Mục / Project Structure
+
+```text
+ĐATN/
+├── backend/                        # Dịch vụ Backend FastAPI (Python)
+│   ├── api/
+│   │   └── routers/
+│   │       ├── auth.py             # Đăng ký, xác thực OTP, đăng nhập JWT, thông tin user
+│   │       ├── chat.py             # API Trợ lý AI Gemini (văn bản + hình ảnh) & cache Q&A
+│   │       ├── genes.py            # API Tra cứu gen, phân tích chuỗi, BLAST, thiết kế mồi PCR
+│   │       └── workspace.py        # API Phân tích trình tự tùy chỉnh & tải FASTA hàng loạt
+│   ├── core/
+│   │   └── security.py             # Mã hóa bcrypt, khởi tạo JWT, sinh và gửi OTP qua SMTP
+│   ├── db/
+│   │   ├── database.py             # Kết nối SQLAlchemy (PostgreSQL / SQLite)
+│   │   └── models.py               # Mô hình bảng User, EmailVerification
+│   ├── scripts/                    # Công cụ tiền xử lý dữ liệu & sinh dữ liệu ngoại tuyến
+│   ├── advanced_seq_service.py     # Phân tích hóa lý DNA/RNA/Protein, ORF, Codon, Enzyme
+│   ├── advanced_tools.py           # Thống kê cơ sở dữ liệu hệ thống
+│   ├── blast_service.py            # Công cụ Local BLAST & kiểm tra độ đặc hiệu Primer-BLAST
+│   ├── chat_cache.py               # Quản lý SQLite cache cho câu hỏi AI
+│   ├── gene_cache.py               # Truy vấn tốc độ cao & bộ đệm RAM cho 36,299+ gen sắn
+│   ├── ncbi_service.py             # Tích hợp NCBI Entrez, PubMed, STRING-DB, GEO & Offline DB
+│   ├── primer_designer.py          # Thuật toán thiết kế mồi PCR (SantaLucia Nearest-Neighbor)
+│   ├── main.py                     # Điểm khởi chạy ứng dụng FastAPI & cấu hình CORS
+│   ├── requirements.txt            # Danh sách thư viện Python
+│   └── Dockerfile                  # Cấu hình đóng gói container cho Backend
+│
+├── frontend/                       # Ứng dụng Khách (React 19 + Vite 8 + Tailwind CSS 4)
+│   ├── public/                     # Tài nguyên tĩnh (favicon, hình ảnh minh họa)
+│   ├── src/
+│   │   ├── assets/                 # Hình ảnh và biểu tượng nội bộ
+│   │   ├── components/             # Các thành phần giao diện tái sử dụng (Layout, Navbar, Modal...)
+│   │   ├── context/                # Quản lý trạng thái toàn cục (AuthContext...)
+│   │   ├── data/                   # Dữ liệu chuẩn hóa về giống sắn và bệnh hại
+│   │   ├── locales/                # Từ điển đa ngôn ngữ Tiếng Việt (vi) & Tiếng Anh (en)
+│   │   ├── pages/                  # Các trang chức năng chính:
+│   │   │   ├── home/               # Trang chủ tổng quan
+│   │   │   ├── gene-lookup/        # Tra cứu gen, IGV.js, phân tích trình tự & tải tệp CSV/Excel
+│   │   │   ├── primer-design/      # Công cụ thiết kế mồi PCR & kiểm tra độ đặc hiệu
+│   │   │   ├── blast/              # Công cụ gióng hàng trình tự Local BLAST
+│   │   │   ├── varieties/          # Danh mục giống sắn
+│   │   │   ├── diseases/           # Bách khoa bệnh hại cây sắn
+│   │   │   ├── chat-ai/            # Trợ lý AI thông minh
+│   │   │   └── auth/               # Đăng nhập & Đăng ký tài khoản
+│   │   ├── utils/                  # Hàm tiện ích và cấu hình gọi API
+│   │   ├── App.jsx                 # Định tuyến ứng dụng (React Router v7)
+│   │   └── main.jsx                # Điểm gắn kết React DOM
+│   └── package.json                # Cấu hình dependencies và scripts cho Frontend
+│
+├── data/                           # Dữ liệu thô và tập tin tham chiếu sinh học
+├── .env.example                    # Mẫu biến môi trường cho hệ thống
+├── docker-compose.yml              # Cấu hình triển khai Docker (Postgres, Redis, Backend, Nginx)
+├── nginx.conf                      # Cấu hình Reverse Proxy và phục vụ tệp tĩnh
+└── README.md                       # Tài liệu hướng dẫn dự án
 ```
 
 ---
 
-## 💻 Tech Stack / Công Nghệ Sử Dụng
+## 💻 Công Nghệ Sử Dụng / Tech Stack
 
-### Frontend
-- **Framework**: React 18 with Vite
-- **Styling**: Tailwind CSS & Modern Glassmorphism Design System
-- **Visuals & Charts**: IGV.js, Chart.js, Framer Motion, Lucide & FontAwesome Icons
-- **Internationalization**: `i18next` with English (EN) & Vietnamese (VI) support
-
-### Backend
-- **Framework**: FastAPI (Python 3.11+)
-- **Bioinformatics**: Biopython (`Bio.SeqUtils`, `Bio.Seq`, `ProtParam`)
-- **Database & Cache**: SQLite3 (optimized with B-tree indices) + In-memory RAM cache
-- **Server**: Uvicorn / Gunicorn WSGI
+| Phân hệ | Công nghệ & Thư viện | Vai trò |
+| :--- | :--- | :--- |
+| **Frontend** | React 19, Vite 8, React Router v7 | Xây dựng Single Page Application (SPA) tốc độ cao |
+| **UI & Styling** | Tailwind CSS v4, Framer Motion, Lucide Icons | Giao diện hiện đại, hiệu ứng chuyển động mượt mà |
+| **Bio-Visualization** | IGV.js (`v3.8`), Chart.js (`react-chartjs-2`) | Trình duyệt nhiễm sắc thể tương tác & biểu đồ thống kê sinh học |
+| **Đa ngôn ngữ** | `i18next`, `react-i18next` | Chuyển đổi ngôn ngữ tức thời (Tiếng Việt / Tiếng Anh) |
+| **Backend API** | FastAPI, Uvicorn, Gunicorn | RESTful API bất đồng bộ hiệu năng cao |
+| **Tin sinh học** | Biopython (`Bio.Seq`, `ProtParam`), Pandas, NumPy | Tính toán trình tự nucleotide, đặc tính protein, xử lý bảng dữ liệu |
+| **Trí tuệ Nhân tạo** | Google GenAI SDK (`gemini-3.6-flash`) | Tư vấn nông nghiệp & nhận diện bệnh trên ảnh chụp |
+| **Cơ sở dữ liệu** | SQLite3 (Indexed Cache), PostgreSQL 16, Redis 7 | Lưu trữ hệ gen ngoại tuyến, quản lý người dùng và bộ nhớ đệm |
+| **Bảo mật** | PyJWT, Passlib (`bcrypt`), SMTP TLS | Xác thực JWT, băm mật khẩu an toàn và gửi mã OTP qua email |
+| **Hạ tầng** | Docker, Docker Compose, Nginx Alpine | Đóng gói dịch vụ và cân bằng tải môi trường Production |
 
 ---
 
-## 🛠️ Quick Start / Hướng Dẫn Cài Đặt
+## 🛠️ Hướng Dẫn Cài Đặt / Quick Start
 
-### Option 1: Docker Compose (Recommended for Production)
+### Yêu Cầu Hệ Thống (Prerequisites)
+- **Python:** `>= 3.11` (khuyến nghị `3.11` hoặc `3.12`)
+- **Node.js:** `>= 20.x` và `npm`
+- **Docker & Docker Compose:** *(Tùy chọn, nếu triển khai bằng container)*
 
+---
+
+### Cách 1: Chạy Môi Trường Phát Triển Cục Bộ (Local Development)
+
+#### Bước 1: Sao chép mã nguồn (Clone repository)
 ```bash
-# 1. Clone the repository
 git clone https://github.com/phamthien9334-bit/-ATN.git
 cd -ATN
-
-# 2. Configure environment variables
-cp .env.example .env
-
-# 3. Build and run with Docker Compose
-docker compose up --build -d
 ```
-The app will be accessible at: `http://localhost`
 
----
+#### Bước 2: Khởi chạy Backend (FastAPI)
+Mở terminal đầu tiên và thực hiện:
 
-### Option 2: Local Development Setup
-
-#### Backend Setup:
-```bash
-# Navigate to backend directory
+```powershell
+# Di chuyển vào thư mục backend
 cd backend
 
-# Create virtual environment
+# Tạo môi trường ảo Python (khuyến nghị)
 python -m venv .venv
-# On Windows:
-.venv\Scripts\activate
-# On Linux/macOS:
-source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Kích hoạt môi trường ảo:
+# - Trên Windows PowerShell:
+.\.venv\Scripts\Activate.ps1
+# - Trên Linux / macOS:
+# source .venv/bin/activate
 
-# (Optional) Verify or regenerate offline data
-python scripts/pregenerate_offline_data.py
+# Cài đặt các thư viện phụ thuộc
+python -m pip install -r requirements.txt
 
-# Start FastAPI server
+# Khởi chạy máy chủ FastAPI tại cổng 8000
 python -m uvicorn main:app --reload --port 8000
 ```
+> 💡 **Lưu ý:** Để sử dụng tính năng **Chat AI**, hãy thiết lập biến môi trường `GEMINI_API_KEY` trong tệp `.env` hoặc trên terminal trước khi chạy backend. Nếu chưa cấu hình `SMTP_HOST`, mã OTP khi đăng ký tài khoản sẽ được in trực tiếp ra cửa sổ console của Backend để thuận tiện kiểm thử.
 
-#### Frontend Setup:
-```bash
-# Navigate to frontend directory
+#### Bước 3: Khởi chạy Frontend (Vite + React)
+Mở một terminal thứ hai và thực hiện:
+
+```powershell
+# Di chuyển vào thư mục frontend
 cd frontend
 
-# Install dependencies
+# Cài đặt dependencies
 npm ci
 
-# Start Vite development server
+# Chạy máy chủ phát triển Vite
 npm run dev
 ```
-Frontend development server runs on: `http://localhost:5173`
+
+#### Bước 4: Truy cập ứng dụng
+- **Giao diện người dùng (Frontend):** [http://localhost:5173/](http://localhost:5173/)
+- **Backend API Root:** [http://127.0.0.1:8000/](http://127.0.0.1:8000/)
+- **Tài liệu tương tác Swagger UI:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- **Tài liệu ReDoc:** [http://127.0.0.1:8000/redoc](http://127.0.0.1:8000/redoc)
 
 ---
 
-## 📡 API Endpoints / Danh Sách API Chính
+### Cách 2: Triển Khai Production với Docker Compose
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/api/genes/all` | Paginated list of genes with chromosome filtering |
-| `GET` | `/api/genes/search?q={query}` | Search genes by UID, Symbol, Locus, or Name |
-| `GET` | `/api/genes/{gene_id}/fasta` | Retrieve gene FASTA sequence |
-| `GET` | `/api/genes/{gene_id}/analyze` | Deep physicochemical & sequence properties analysis |
-| `GET` | `/api/genes/{gene_id}/domains` | Conserved protein functional domains |
-| `POST` | `/api/sequence/analyze` | Analyze custom raw DNA/RNA sequences |
-| `POST` | `/api/genes/blast` | Run local BLAST sequence alignment search |
-| `POST` | `/api/genes/primer-design` | PCR Primer design optimization |
-| `POST` | `/api/genes/analyze` | Batch file upload analysis (.csv, .xlsx) |
+1. **Tạo và cấu hình tệp `.env`** từ tệp mẫu:
+   ```bash
+   cp .env.example .env
+   ```
+   Cập nhật đầy đủ các biến bắt buộc trong `.env`:
+   ```env
+   POSTGRES_DB=cassava_db
+   POSTGRES_USER=cassava_user
+   POSTGRES_PASSWORD=mat-khau-postgres-manh
+   ALLOWED_ORIGINS=http://localhost,https://ten-mien-cua-ban.vn
+   JWT_SECRET_KEY=chuoi-bi-mat-jwt-ngau-nhien
+   GEMINI_API_KEY=khoa-api-google-gemini-cua-ban
+   SMTP_HOST=smtp.gmail.com
+   SMTP_PORT=587
+   SMTP_USER=email-cua-ban@gmail.com
+   SMTP_PASSWORD=mat-khau-ung-dung-smtp
+   ```
+
+2. **Đóng gói bản dựng Frontend (Production Build):**
+   ```bash
+   cd frontend
+   npm ci
+   npm run build
+   cd ..
+   ```
+
+3. **Khởi chạy toàn bộ cụm dịch vụ (PostgreSQL + Redis + FastAPI Gunicorn + Nginx):**
+   ```bash
+   docker compose up --build -d
+   ```
+   Hệ thống sẽ sẵn sàng phục vụ tại địa chỉ: [http://localhost](http://localhost) (Cổng `80`).
 
 ---
 
-## 📄 License & Attribution
+## 📡 Danh Sách API / API Reference
 
-This project is open-source under the [MIT License](LICENSE).  
-Data sources and references include **NCBI Gene/Nuccore**, **Phytozome (Manihot esculenta v6.1)**, **UniProt**, and **STRING-DB**.
+### 1. Hệ thống & Xác thực (`System & Auth`)
+| Phương thức | Endpoint | Mô tả |
+| :---: | :--- | :--- |
+| `GET` | `/api/status` | Kiểm tra trạng thái hoạt động của dịch vụ Backend |
+| `POST` | `/api/auth/register` | Đăng ký tài khoản mới và gửi mã xác nhận OTP qua email |
+| `POST` | `/api/auth/verify` | Xác thực tài khoản bằng mã OTP (hiệu lực 10 phút) |
+| `POST` | `/api/auth/login` | Đăng nhập và nhận `access_token` (JWT Bearer) |
+| `GET` | `/api/auth/me` | Lấy thông tin hồ sơ người dùng hiện tại (yêu cầu Bearer Token) |
+
+### 2. Tra cứu Hệ Gen & Phân tích Sinh học (`Genes & Genomics`)
+| Phương thức | Endpoint | Mô tả |
+| :---: | :--- | :--- |
+| `GET` | `/api/genes/all` | Lấy danh sách gen phân trang (`page`, `limit`, lọc theo `chromosome`, `search`) |
+| `GET` | `/api/genes/search` | Tìm kiếm gen theo từ khóa `q`, trường dữ liệu `field` (`all`, `symbol`, `locus`, `description`, `uid`) |
+| `GET` | `/api/genes/chromosomes` | Danh sách các nhiễm sắc thể và số lượng gen tương ứng |
+| `GET` | `/api/genes/stats` | Thống kê tổng số gen, trình tự FASTA và lượt tìm kiếm đã lưu trữ |
+| `GET` | `/api/genes/{gene_id}` | Chi tiết thông tin một gen theo UID, Locus Tag hoặc Gene Symbol |
+| `GET` | `/api/genes/{gene_id}/fasta` | Truy xuất trình tự nucleotide định dạng FASTA của gen |
+| `GET` | `/api/genes/{gene_id}/analyze` | Phân tích toàn diện trình tự gen (GC%, $T_m$, ORF, Codon, Enzyme, Protein) |
+| `GET` | `/api/genes/{gene_id}/domains` | Danh sách các miền cấu trúc bảo tồn (Conserved Protein Domains) |
+| `GET` | `/api/genes/{gene_name}/literature` | Các công trình nghiên cứu liên quan từ PubMed |
+| `GET` | `/api/genes/{gene_name}/network` | Mạng lưới tương tác protein – protein từ STRING-DB |
+| `GET` | `/api/genes/{gene_name}/expression` | Dữ liệu biểu hiện gen qua các điều kiện sinh học (GEO) |
+
+### 3. Thiết kế Mồi PCR, Local BLAST & Workspace (`Tools & Workspace`)
+| Phương thức | Endpoint | Mô tả |
+| :---: | :--- | :--- |
+| `POST` | `/api/genes/primer-design` | Thiết kế cặp mồi PCR tối ưu theo các ngưỡng $T_m$, GC%, kích thước sản phẩm |
+| `POST` | `/api/genes/primer-specificity` | Kiểm tra độ đặc hiệu của cặp mồi trên toàn hệ gen sắn (*In-Silico PCR / Primer-BLAST*) |
+| `POST` | `/api/genes/blast` | Chạy gióng hàng trình tự Local Nucleotide BLAST trên CSDL hệ gen sắn |
+| `POST` | `/api/genes/analyze-file` | Tải lên tệp `.csv`, `.xlsx`, `.xls` để tự động phát hiện và tra cứu danh sách gen |
+| `POST` | `/api/sequence/analyze` | Phân tích trình tự DNA/RNA tùy chỉnh do người dùng nhập vào |
+| `POST` | `/api/workspace/bulk-fasta` | Tải xuống trình tự FASTA hàng loạt cho danh sách mã gen (tối đa 20 gen/lần) |
+
+### 4. Trợ lý Trí tuệ Nhân tạo (`AI Assistant`)
+| Phương thức | Endpoint | Mô tả |
+| :---: | :--- | :--- |
+| `POST` | `/api/chat/search` | Tìm kiếm nhanh câu trả lời trong bộ nhớ đệm câu hỏi thường gặp |
+| `POST` | `/api/chat/generate` | Sinh câu trả lời chuyên sâu từ Gemini AI (hỗ trợ lịch sử hội thoại & đính kèm ảnh) |
+
+---
+
+## 🧪 Kiểm Thử & Đảm Bảo Chất Lượng / Verification Commands
+
+Trước khi đóng gói hoặc đẩy mã nguồn lên môi trường Production, bạn có thể kiểm tra chất lượng mã nguồn với các lệnh sau:
+
+```bash
+# Kiểm tra quy chuẩn mã nguồn (ESLint) và đóng gói bản dựng Frontend
+cd frontend
+npm run lint
+npm run build
+
+# Kiểm tra phản hồi của Backend API
+curl http://127.0.0.1:8000/api/status
+```
+
+---
+
+## 📄 Giấy Phép & Nguồn Dữ Liệu Khoa Học / License & Attribution
+
+Dự án được phát hành theo giấy phép mã nguồn mở **[MIT License](LICENSE)**.
+
+**Nguồn dữ liệu tham chiếu khoa học:**
+- **NCBI Gene & Nucleotide (Entrez):** Dữ liệu hệ gen tham chiếu *Manihot esculenta* (TaxID: `3983`).
+- **Phytozome (JGI):** Chú giải hệ gen *Manihot esculenta* v6.1.
+- **UniProtKB & InterPro:** Thông tin chức năng protein và vùng bảo tồn (Conserved Domains).
+- **STRING-DB & NCBI GEO:** Dữ liệu tương tác protein và biểu hiện gen.
 
 ---
 
 <div align="center">
-Developed with ❤️ for Agricultural Genomics & Biotechnology Research.
+  <b>Phát triển phục vụ Nghiên cứu Công nghệ Sinh học & Nông nghiệp Bền vững.</b><br/>
+  <i>Developed with ❤️ for Cassava Genomics & Agricultural Research.</i>
 </div>
