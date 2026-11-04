@@ -316,8 +316,10 @@ export default function GeneLookup() {
 
   return (
     <AnimatedPage className="min-h-screen flex flex-col w-full relative overflow-x-clip bg-gradient-to-br from-green-50 to-white pb-20 border-b border-gray-100">
-      <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3 pointer-events-none z-0"></div>
-      <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-50/50 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4 pointer-events-none z-0"></div>
+      <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-primary/5 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3"></div>
+        <div className="absolute bottom-0 left-0 w-[600px] h-[600px] bg-blue-50/50 rounded-full blur-3xl translate-y-1/2 -translate-x-1/4"></div>
+      </div>
 
       {/* Workspace Sidebar Drawer */}
       <AnimatePresence>

@@ -271,7 +271,7 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-slate-900 text-slate-300 py-16 mt-20">
+      <footer className="relative z-10 bg-slate-900 text-slate-300 py-16 mt-20">
         <div className="max-w-[1920px] mx-auto px-6 lg:px-8 grid grid-cols-1 md:grid-cols-12 gap-12 lg:gap-8">
           
           {/* Col 1: Brand & Desc */}
