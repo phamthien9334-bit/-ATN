@@ -182,14 +182,16 @@ def run_nucleotide_blast(
         where_sql += (" AND " if where_sql else "WHERE ") + "s.chromosome = ?"
         params.append(chromosome_filter)
 
+    exact_probe = clean_q[:min(24, len(clean_q))]
     query_sql = f"""
         SELECT f.uid, f.fasta_text, s.name, s.description, s.chromosome, s.locus_tag
         FROM gene_fasta_cache f
         JOIN gene_summary_cache s ON f.uid = s.uid
         {where_sql}
+        ORDER BY CASE WHEN f.fasta_text LIKE ? THEN 0 ELSE 1 END
         LIMIT 500
     """
-    cursor.execute(query_sql, params)
+    cursor.execute(query_sql, params + [f"%{exact_probe}%"])
     rows = cursor.fetchall()
     
     # Fallback to general sample if no seed matches
@@ -316,18 +318,29 @@ def check_primer_pair_specificity(
     seed_clauses = " OR ".join(["f.fasta_text LIKE ?" for _ in seeds])
     params = [f"%{s}%" for s in seeds]
 
+    order_sql = "ORDER BY CASE WHEN f.fasta_text LIKE ? AND f.fasta_text LIKE ? THEN 0 ELSE 1 END"
+    order_params = [f"%{f_seq[-10:]}%", f"%{r_seq_rc[:10]}%"]
+
     if target_gene_id:
         target_str = str(target_gene_id).strip()
         seed_clauses += " OR f.uid = ? OR s.name = ? OR s.locus_tag = ?"
         params.extend([target_str, target_str, target_str])
+        order_sql = (
+            "ORDER BY CASE "
+            "WHEN f.uid = ? OR s.name = ? OR s.locus_tag = ? THEN 0 "
+            "WHEN f.fasta_text LIKE ? AND f.fasta_text LIKE ? THEN 1 "
+            "ELSE 2 END"
+        )
+        order_params = [target_str, target_str, target_str, f"%{f_seq[-10:]}%", f"%{r_seq_rc[:10]}%"]
 
     cursor.execute(f"""
         SELECT f.uid, f.fasta_text, s.name, s.description, s.chromosome, s.locus_tag
         FROM gene_fasta_cache f
         JOIN gene_summary_cache s ON f.uid = s.uid
         WHERE {seed_clauses}
+        {order_sql}
         LIMIT 1000
-    """, params)
+    """, params + order_params)
     rows = cursor.fetchall()
     conn.close()
 

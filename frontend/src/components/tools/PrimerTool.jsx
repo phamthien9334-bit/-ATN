@@ -2,12 +2,12 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { 
-  FaDna, FaSearch, FaCogs, FaCheckCircle, FaExclamationTriangle, 
-  FaCopy, FaShieldAlt, FaFlask, FaCheck, FaTimes, FaLayerGroup, FaArrowRight, FaFilter 
+  FaSearch, FaCogs, FaCheckCircle, FaExclamationTriangle, 
+  FaCopy, FaShieldAlt, FaFlask, FaCheck, FaTimes, FaArrowRight 
 } from 'react-icons/fa';
 import ColoredSequence, { NucleotideLegend, ColoredSequenceInput } from '../common/ColoredSequence';
 
-export default function PrimerTool({ initialSequence = '', targetGene = null, onSendToBlast }) {
+export default function PrimerTool({ initialSequence = '', targetGene = null, onSendToBlast: _onSendToBlast }) {
   const { t } = useTranslation();
   const resultsRef = useRef(null);
   const toolTopRef = useRef(null);
@@ -82,13 +82,13 @@ export default function PrimerTool({ initialSequence = '', targetGene = null, on
   ];
 
   useEffect(() => {
-    if (initialSequence && initialSequence !== sequence) {
+    if (initialSequence) {
       setSequence(initialSequence);
     }
   }, [initialSequence]);
 
   useEffect(() => {
-    if (targetGene?.name && targetGene.name !== specTargetGene) {
+    if (targetGene?.name) {
       setSpecTargetGene(targetGene.name);
     }
   }, [targetGene]);

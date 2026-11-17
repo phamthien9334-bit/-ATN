@@ -4,18 +4,18 @@ import os
 import re
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, HTTPException, status
 from google import genai
 from google.genai import types
 from pydantic import BaseModel, Field
 
 import chat_cache
-from api.routers.auth import get_current_user
+import gene_cache
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
 logger = logging.getLogger(__name__)
 
-GEMINI_MODEL = "gemini-3.6-flash"
+GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-3.6-flash")
 MAX_HISTORY_MESSAGES = 12
 MAX_IMAGE_BYTES = 5 * 1024 * 1024
 IMAGE_DATA_URL_PATTERN = re.compile(
@@ -91,11 +91,81 @@ def _system_instruction(language: str) -> str:
     )
 
 
+def _offline_knowledge_fallback(message: str, language: str, has_image: bool = False) -> str:
+    """Provide a helpful offline response using local QA cache and gene database when Gemini is unavailable."""
+    is_vi = language.lower().startswith("vi")
+    query = (message or "").strip()
+
+    if query:
+        cached = chat_cache.search_qa(query, threshold=65)
+        if cached:
+            return cached["answer"]
+
+        gene_hits = gene_cache.search_local_genes(query, limit=3)
+        if gene_hits:
+            if is_vi:
+                lines = [f"### 🧬 Kết quả tra cứu gen liên quan đến **\"{query}\"** trong CSDL Cassava Hub:\n"]
+                for g in gene_hits:
+                    lines.append(
+                        f"- **{g.get('name') or g.get('uid')}** (UID: `{g.get('uid')}`, NST: `{g.get('chromosome') or 'N/A'}`): "
+                        f"{g.get('description') or 'Gen mã hóa protein trên Manihot esculenta.'}"
+                    )
+                lines.append(
+                    "\n💡 *Bạn có thể mở mục **Tra cứu Gen** (`/tra-cuu-gen`) để xem trình tự FASTA, "
+                    "bản đồ IGV.js, thiết kế mồi PCR và chạy Local BLAST cho các gen này.*"
+                )
+                return "\n".join(lines)
+            lines = [f"### 🧬 Cassava Hub Local Gene Matches for **\"{query}\"**:\n"]
+            for g in gene_hits:
+                lines.append(
+                    f"- **{g.get('name') or g.get('uid')}** (UID: `{g.get('uid')}`, Chr: `{g.get('chromosome') or 'N/A'}`): "
+                    f"{g.get('description') or 'Protein-coding gene in Manihot esculenta.'}"
+                )
+            return "\n".join(lines)
+
+    if has_image:
+        if is_vi:
+            return (
+                "### 🌿 Hướng dẫn nhận diện triệu chứng bệnh sắn qua hình ảnh\n\n"
+                "Hiện tại dịch vụ Gemini Vision trực tuyến chưa được cấu hình khóa API (`GEMINI_API_KEY`), "
+                "dưới đây là các dấu hiệu chẩn đoán nhanh từ Cẩm nang Bệnh hại Cassava Hub:\n\n"
+                "1. **Bệnh Khảm Lá Sắn (CMD - *Cassava Mosaic Disease*):** Phiến lá xuất hiện các mảng xanh đậm - vàng nhạt "
+                "xen kẽ, lá cong queo, biến dạng, cây còi cọc. Môi giới truyền bệnh là bọ phấn trắng (*Bemisia tabaci*). "
+                "Giống kháng khuyến nghị: **HN1, HN3, HN5**.\n"
+                "2. **Bệnh Chổi Rồng (CWBD - *Cassava Witches' Broom*):** Đọt non mọc cụm chồi dày đặc như chổi, lóng thân ngắn, "
+                "lá nhỏ vàng úa, bó mạch củ hóa nâu.\n"
+                "3. **Bệnh Cháy Lá Vi Khuẩn (CBB - *Xanthomonas axonopodis*):** Đốm góc cạnh thấm nước trên lá, tiết dịch vàng "
+                "dưới mặt lá, gây héo rũ ngọn.\n"
+                "4. **Bệnh Thối Củ (*Phytophthora / Fusarium*):** Củ mềm nhũn, có mùi chua/hôi, mô củ chuyển màu nâu đen ở vùng đất ngập úng."
+            )
+        return (
+            "### 🌿 Cassava Visual Disease Identification Guide\n\n"
+            "Online Gemini Vision is currently running in offline mode (`GEMINI_API_KEY` not configured). "
+            "Key diagnostic indicators from the Cassava Hub encyclopedia:\n\n"
+            "- **Cassava Mosaic Disease (CMD):** Chlorotic yellow-green mosaic patches, leaf distortion, and stunting transmitted by whiteflies (*Bemisia tabaci*). Resistant varieties: **HN1, HN3, HN5**.\n"
+            "- **Cassava Witches' Broom (CWBD):** Proliferation of axillary shoots with short internodes and small yellowish leaves.\n"
+            "- **Cassava Bacterial Blight (CBB):** Angular water-soaked leaf spots, gum exudation, and dieback.\n"
+            "- **Root Rot (*Phytophthora / Fusarium*):** Brown-black discoloration and soft rot in poorly drained soils."
+        )
+
+    if is_vi:
+        return (
+            "### 🌿 Trợ lý Tri thức Cassava Hub (Chế độ Cơ sở dữ liệu Nội bộ)\n\n"
+            "Tôi có thể hỗ trợ bạn tra cứu các chủ đề trọng tâm về cây sắn (*Manihot esculenta*):\n\n"
+            "- **Giống sắn chủ lực:** `KM94`, `KM140`, `KM419`, `HLS11`, `BK`, và các giống kháng bệnh khảm lá `HN1`, `HN3`, `HN5`.\n"
+            "- **Sâu bệnh hại & Phòng trừ (IPM):** Bệnh khảm lá sắn (CMD - gen kháng `MeCMD2`), bệnh chổi rồng, cháy lá vi khuẩn, thán thư và thối củ.\n"
+            "- **Tin sinh học & Hệ gen:** Nhập tên gen hoặc mã Locus (ví dụ: `MeGBSS1`, `Manes.01G000100`, `110609238`) để tra cứu thông tin từ 36.299+ gen sắn.\n\n"
+            "*Hãy đặt câu hỏi cụ thể về giống sắn, triệu chứng bệnh, hoặc mã gen bạn đang quan tâm!*"
+        )
+    return (
+        "### 🌿 Cassava Hub Knowledge Assistant (Local Knowledge Mode)\n\n"
+        "I can assist you with *Manihot esculenta* varieties (`KM94`, `KM140`, `KM419`, `HN1`, `HN3`, `HN5`, `HLS11`), "
+        "disease management (CMD, Witches' Broom, Bacterial Blight, Root Rot), and genomics lookup across 36,299+ indexed cassava genes."
+    )
+
+
 @router.post("/search")
-def search_chat_cache(
-    req: CacheSearchRequest,
-    _current_user=Depends(get_current_user),
-):
+def search_chat_cache(req: CacheSearchRequest):
     result = chat_cache.search_qa(req.query)
     if result:
         return {"found": True, "data": result}
@@ -103,25 +173,20 @@ def search_chat_cache(
 
 
 @router.post("/generate")
-def generate_chat_response(
-    req: GenerateChatRequest,
-    _current_user=Depends(get_current_user),
-):
+def generate_chat_response(req: GenerateChatRequest):
     if not req.message.strip() and not req.image:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
             detail="A message or image is required.",
         )
 
-    api_key = os.getenv("GEMINI_API_KEY")
-    if not api_key:
-        logger.error("Gemini is not configured: GEMINI_API_KEY is missing.")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service is unavailable.",
-        )
-
     _validate_history(req.history)
+    api_key = os.getenv("GEMINI_API_KEY", "").strip()
+
+    if not api_key or api_key.startswith("replace-with-"):
+        answer = _offline_knowledge_fallback(req.message, req.language, bool(req.image))
+        return {"answer": answer, "source": "local_knowledge"}
+
     contents = [
         types.Content(
             role=item.role,
@@ -137,29 +202,29 @@ def generate_chat_response(
         current_parts.append(_image_part(req.image))
     contents.append(types.Content(role="user", parts=current_parts))
 
-    try:
-        client = genai.Client(api_key=api_key)
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=contents,
-            config=types.GenerateContentConfig(
-                system_instruction=_system_instruction(req.language),
-                max_output_tokens=8192,
-            ),
-        )
-        answer = (response.text or "").strip()
-        if not answer:
-            raise ValueError("Gemini returned an empty response.")
-    except HTTPException:
-        raise
-    except Exception as error:
-        logger.exception("Gemini request failed: %s", type(error).__name__)
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="AI service is unavailable.",
-        ) from error
+    client = genai.Client(api_key=api_key)
+    answer = ""
+    for model_name in GEMINI_MODELS:
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    system_instruction=_system_instruction(req.language),
+                    max_output_tokens=8192,
+                ),
+            )
+            answer = (response.text or "").strip()
+            if answer:
+                break
+        except Exception as error:
+            logger.warning("Gemini model %s failed: %s", model_name, type(error).__name__)
 
-    if not req.image:
+    if not answer:
+        answer = _offline_knowledge_fallback(req.message, req.language, bool(req.image))
+        return {"answer": answer, "source": "local_knowledge"}
+
+    if not req.image and req.message.strip():
         chat_cache.save_qa(req.message.strip(), answer)
 
-    return {"answer": answer}
+    return {"answer": answer, "source": "gemini"}

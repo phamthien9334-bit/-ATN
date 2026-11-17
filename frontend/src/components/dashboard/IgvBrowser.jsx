@@ -1,16 +1,17 @@
-import React, { useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import igv from 'igv';
 
 export default function IgvBrowser({ sequence, header }) {
   const containerRef = useRef(null);
 
   useEffect(() => {
-    if (!containerRef.current || !sequence) return;
+    const containerNode = containerRef.current;
+    if (!containerNode || !sequence) return;
 
     // Reset container DOM để đảm bảo luôn bắt đầu từ số 0
-    containerRef.current.innerHTML = '';
+    containerNode.innerHTML = '';
     const igvContainer = document.createElement('div');
-    containerRef.current.appendChild(igvContainer);
+    containerNode.appendChild(igvContainer);
 
     let isMounted = true;
     let browserInstance = null;
@@ -67,8 +68,8 @@ export default function IgvBrowser({ sequence, header }) {
         URL.revokeObjectURL(blobUrl);
       }
       
-      if (containerRef.current) {
-        containerRef.current.innerHTML = '';
+      if (containerNode) {
+        containerNode.innerHTML = '';
       }
     };
   }, [sequence, header]);

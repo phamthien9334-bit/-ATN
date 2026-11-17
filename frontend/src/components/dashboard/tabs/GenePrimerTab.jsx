@@ -1,8 +1,11 @@
-import React from 'react';
 import { motion } from 'framer-motion';
 import PrimerTool from '../../tools/PrimerTool';
 
-export default function GenePrimerTab({ sequence, gene, onSendToBlast }) {
+export default function GenePrimerTab({ sequence, gene, targetGene, onSendToBlast }) {
+  const resolvedGene = targetGene || gene || null;
+  const savedPrimerSeq = typeof window !== 'undefined' ? sessionStorage.getItem('genePrimerSeq') : null;
+  const initialSeq = savedPrimerSeq || sequence || '';
+
   return (
     <motion.div 
       key="primer" 
@@ -14,8 +17,8 @@ export default function GenePrimerTab({ sequence, gene, onSendToBlast }) {
     >
       <div className="bg-white/95 backdrop-blur-xl border border-gray-100 rounded-3xl p-6 md:p-8 shadow-sm mb-6">
         <PrimerTool 
-          initialSequence={sequence || ''} 
-          targetGene={gene}
+          initialSequence={initialSeq} 
+          targetGene={resolvedGene}
           onSendToBlast={onSendToBlast}
         />
       </div>

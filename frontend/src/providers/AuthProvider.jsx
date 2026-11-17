@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -7,13 +7,13 @@ export const AuthProvider = ({ children }) => {
   const [token, setToken] = useState(localStorage.getItem('access_token'));
   const [loading, setLoading] = useState(true);
 
-  const logout = () => {
+  const logout = useCallback(() => {
     localStorage.removeItem('access_token');
     setToken(null);
     setUser(null);
-  };
+  }, []);
 
-  const fetchUser = async (currentToken) => {
+  const fetchUser = useCallback(async (currentToken) => {
     try {
       const response = await fetch('/api/auth/me', {
         headers: {
@@ -31,7 +31,7 @@ export const AuthProvider = ({ children }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [logout]);
 
   useEffect(() => {
     if (token) {
@@ -39,7 +39,7 @@ export const AuthProvider = ({ children }) => {
     } else {
       setLoading(false);
     }
-  }, [token]);
+  }, [token, fetchUser]);
 
   const login = (newToken) => {
     localStorage.setItem('access_token', newToken);

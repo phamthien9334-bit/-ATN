@@ -1,6 +1,6 @@
-import { FaMagnifyingGlass, FaArrowRightLong, FaSeedling, FaBug, FaDna, FaBookOpen, FaLeaf } from "react-icons/fa6";
+import { FaMagnifyingGlass, FaArrowRightLong, FaSeedling, FaBug, FaDna, FaLeaf } from "react-icons/fa6";
 import { Link, useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import AnimatedPage from "../../components/common/AnimatedPage";

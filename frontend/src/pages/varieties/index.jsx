@@ -1,7 +1,7 @@
 import { useState, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FaLeaf, FaSearch, FaTimes, FaMapMarkerAlt, FaCalendarAlt, FaWeightHanging, FaPercent, FaSeedling } from "react-icons/fa";
+import { FaLeaf, FaSearch, FaTimes, FaMapMarkerAlt, FaCalendarAlt, FaPercent, FaSeedling } from "react-icons/fa";
 import { useTranslation } from "react-i18next";
 import { cassavaVarieties as viVarieties } from "../../data/cassavaVarieties";
 import { cassavaVarieties as enVarieties } from "../../data/cassavaVarieties_en";

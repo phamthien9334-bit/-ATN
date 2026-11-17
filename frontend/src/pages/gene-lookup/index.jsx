@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FaSearch, FaDna, FaSpinner, FaExclamationCircle, FaUpload, FaFileCsv, 
   FaCheckCircle, FaStar, FaRegStar, FaDownload, FaTrash, FaTimes, 
-  FaDatabase, FaChartBar, FaBolt, FaChevronLeft, FaChevronRight, FaFilter,
+  FaDatabase, FaChartBar, FaChevronLeft, FaChevronRight, FaFilter,
   FaCompass, FaFlask
 } from 'react-icons/fa';
 import GeneDashboard from '../../components/dashboard/GeneDashboard';
@@ -12,7 +12,6 @@ import BlastTool from '../../components/tools/BlastTool';
 import PrimerTool from '../../components/tools/PrimerTool';
 import { useTranslation } from "react-i18next";
 import AnimatedPage from '../../components/common/AnimatedPage';
-import ColoredSequence, { NucleotideLegend, ColoredSequenceInput } from '../../components/common/ColoredSequence';
 
 // ========================
 // My Workspace (localStorage)
@@ -123,12 +122,6 @@ export default function GeneLookup() {
       .catch(() => {});
   }, []);
 
-  // BLAST state
-  const [blastQuery, setBlastQuery] = useState('');
-  const [blastResults, setBlastResults] = useState(null);
-  const [blastLoading, setBlastLoading] = useState(false);
-  const [blastError, setBlastError] = useState(null);
-
   // Auto search on mount if q is provided (and we don't already have results or selected gene)
   useEffect(() => {
     const q = searchParams.get("q");
@@ -150,7 +143,7 @@ export default function GeneLookup() {
       };
       autoSearch();
     }
-  }, [searchParams, t]);
+  }, [searchParams, t, results.length, searchField, selectedGene]);
 
   const fetchGenes = async (query, field) => {
     try {
@@ -259,28 +252,6 @@ export default function GeneLookup() {
       setError(err.message);
     } finally {
       setLoading(false);
-    }
-  };
-
-  // BLAST submit
-  const onBlastSubmit = async () => {
-    if (!blastQuery.trim()) return;
-    setBlastLoading(true);
-    setBlastError(null);
-    setBlastResults(null);
-    try {
-      const res = await fetch("/api/genes/blast", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ sequence: blastQuery, threshold: 30 })
-      });
-      if (!res.ok) throw new Error(t("gene.err_network"));
-      const data = await res.json();
-      setBlastResults(data);
-    } catch (err) {
-      setBlastError(err.message);
-    } finally {
-      setBlastLoading(false);
     }
   };
 
@@ -445,7 +416,7 @@ export default function GeneLookup() {
             </button>
 
             {/* Header */}
-            <div className={`transition-all duration-500 ease-in-out flex flex-col items-center w-full ${mode !== 'search' || results.length > 0 || analysisResult || loading || error || blastResults ? 'mt-0' : 'mt-2 md:mt-6'}`}>
+            <div className={`transition-all duration-500 ease-in-out flex flex-col items-center w-full ${mode !== 'search' || results.length > 0 || analysisResult || loading || error ? 'mt-0' : 'mt-2 md:mt-6'}`}>
               <h1 className="text-3xl md:text-5xl font-extrabold text-gray-900 mb-3 text-center tracking-tight relative z-10">
                 {t("gene.title_1") || "Tra cứu"} <span className="text-primary">{t("gene.title_2") || "gen sắn"}</span>
               </h1>
@@ -618,7 +589,7 @@ export default function GeneLookup() {
                 <div className="w-full">
                   <PrimerTool 
                     initialSequence={sessionStorage.getItem('genePrimerSeq') || ''}
-                    onSendToBlast={(seq) => {
+                    onSendToBlast={() => {
                       setMode('blast');
                     }}
                   />
@@ -802,56 +773,6 @@ export default function GeneLookup() {
                     </button>
                   </div>
                 )}
-              </motion.div>
-            )}
-
-            {/* BLAST Results */}
-            {!blastLoading && mode === 'blast' && blastError && (
-              <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mt-8 p-6 bg-red-50 text-red-600 rounded-2xl flex items-center gap-4 border border-red-100 max-w-3xl mx-auto w-full">
-                <FaExclamationCircle className="w-6 h-6 shrink-0" />
-                <p className="font-medium text-base">{blastError}</p>
-              </motion.div>
-            )}
-            {!blastLoading && mode === 'blast' && blastResults && (
-              <motion.div 
-                initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                className="mt-10 w-full max-w-3xl mx-auto"
-              >
-                <div className="bg-white rounded-3xl border border-gray-200 shadow-xl overflow-hidden">
-                  <div className="bg-gradient-to-r from-emerald-600 to-teal-600 p-6 text-white">
-                    <h3 className="text-2xl font-bold">{t("gene.blast_results_title") || "Kết quả đối sánh BLAST"}</h3>
-                    <p className="text-white/90 text-sm md:text-base mt-1">{blastResults.message}</p>
-                  </div>
-                  <div className="p-6">
-                    {blastResults.matches && blastResults.matches.length > 0 ? (
-                      <div className="space-y-4">
-                        {blastResults.matches.map((match, idx) => (
-                          <div 
-                            key={match.uid || idx}
-                            className="bg-gray-50 rounded-2xl p-5 border border-gray-100 flex items-center justify-between hover:border-emerald-300 hover:shadow-sm transition-all cursor-pointer"
-                            onClick={() => setSelectedGene({ uid: match.uid, name: match.name, description: match.description, chromosome: match.chromosome })}
-                          >
-                            <div className="flex-1 min-w-0">
-                              <h5 className="font-bold text-gray-800 text-lg truncate">{match.name}</h5>
-                              <p className="text-sm md:text-base text-gray-600 truncate">{match.description}</p>
-                              <p className="text-xs md:text-sm text-gray-500 mt-1">ID: {match.uid} • E-value: {match.e_value}</p>
-                            </div>
-                            <div className="shrink-0 ml-4 text-right">
-                              <div className="text-2xl font-bold text-emerald-600">{match.score}%</div>
-                              <p className="text-xs font-semibold text-gray-500">Độ khớp</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="text-center py-12 text-gray-400">
-                        <FaDna className="w-12 h-12 mx-auto mb-4 opacity-30" />
-                        <p className="font-bold text-lg">{t("gene.blast_no_match") || "Không tìm thấy kết quả tương đồng"}</p>
-                        <p className="text-sm md:text-base mt-2">{t("gene.blast_no_match_desc") || "Thử tìm kiếm thêm gen để xây dựng cơ sở dữ liệu BLAST nội bộ."}</p>
-                      </div>
-                    )}
-                  </div>
-                </div>
               </motion.div>
             )}
 

@@ -12,7 +12,6 @@ export default function Layout() {
 
   const [isLangOpen, setIsLangOpen] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isScrolled, setIsScrolled] = useState(false);
   const langRef = useRef(null);
 
   const languages = [
@@ -29,11 +28,6 @@ export default function Layout() {
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      setIsScrolled(window.scrollY > 20);
-    };
-    window.addEventListener("scroll", handleScroll);
-    
     const handleClickOutside = (event) => {
       if (langRef.current && !langRef.current.contains(event.target)) {
         setIsLangOpen(false);
@@ -42,7 +36,6 @@ export default function Layout() {
     document.addEventListener("mousedown", handleClickOutside);
     
     return () => {
-      window.removeEventListener("scroll", handleScroll);
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);

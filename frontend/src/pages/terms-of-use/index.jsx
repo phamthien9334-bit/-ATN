@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 
@@ -6,7 +6,7 @@ export default function TermsOfUse() {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState('s1');
 
-  const sections = [
+  const sections = useMemo(() => [
     { id: 's1', title: t("terms.s1_title") },
     { id: 's2', title: t("terms.s2_title") },
     { id: 's3', title: t("terms.s3_title") },
@@ -14,7 +14,7 @@ export default function TermsOfUse() {
     { id: 's5', title: t("terms.s5_title") },
     { id: 's6', title: t("terms.s6_title") },
     { id: 's7', title: t("terms.s7_title") },
-  ];
+  ], [t]);
 
   useEffect(() => {
     const handleScroll = () => {

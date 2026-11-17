@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { 
   FaDna, FaSearch, FaCogs, FaCheckCircle, FaExclamationTriangle, 
-  FaCopy, FaExternalLinkAlt, FaFilter, FaLayerGroup, FaUndo 
+  FaCopy, FaFilter, FaLayerGroup 
 } from 'react-icons/fa';
-import ColoredSequence, { ColoredSequenceInput, NucleotideLegend } from '../common/ColoredSequence';
+import { ColoredSequenceInput, NucleotideLegend } from '../common/ColoredSequence';
 
 export default function BlastTool({ initialSequence = '', onSelectGene, onSendToPrimer }) {
   const { t } = useTranslation();
@@ -25,7 +25,7 @@ export default function BlastTool({ initialSequence = '', onSelectGene, onSendTo
   const [copiedIdx, setCopiedIdx] = useState(null);
 
   useEffect(() => {
-    if (initialSequence && initialSequence !== querySequence) {
+    if (initialSequence) {
       setQuerySequence(initialSequence);
     }
   }, [initialSequence]);

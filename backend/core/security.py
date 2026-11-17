@@ -4,25 +4,57 @@ import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from datetime import datetime, timedelta, timezone
-from passlib.context import CryptContext
+import bcrypt
 import jwt
+
+
+def load_env_files():
+    """Load key=value pairs from root .env and backend/.env if not already in os.environ."""
+    backend_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    root_dir = os.path.dirname(backend_dir)
+    for env_path in (os.path.join(backend_dir, ".env"), os.path.join(root_dir, ".env")):
+        if os.path.isfile(env_path):
+            try:
+                with open(env_path, "r", encoding="utf-8") as f:
+                    for raw_line in f:
+                        line = raw_line.strip()
+                        if not line or line.startswith("#") or "=" not in line:
+                            continue
+                        key, val = line.split("=", 1)
+                        key = key.strip()
+                        val = val.strip().strip('"').strip("'")
+                        if key and key not in os.environ:
+                            os.environ[key] = val
+            except OSError:
+                pass
+
+
+load_env_files()
 
 # Cấu hình Secret Key cho JWT (Nên đặt vào biến môi trường trong Production)
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
-if not SECRET_KEY:
+if not SECRET_KEY or SECRET_KEY.startswith("replace-with-"):
     if os.getenv("ENV", "development").strip().lower() == "production":
         raise RuntimeError("JWT_SECRET_KEY must be set when ENV=production.")
-    SECRET_KEY = secrets.token_urlsafe(48)
+    SECRET_KEY = "cassava-hub-dev-jwt-secret-key-2026"
 ALGORITHM = "HS256"
-ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
+ACCESS_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-def verify_password(plain_password, hashed_password):
-    return pwd_context.verify(plain_password, hashed_password)
+def verify_password(plain_password: str, hashed_password: str) -> bool:
+    if not plain_password or not hashed_password:
+        return False
+    try:
+        pw_bytes = plain_password.encode("utf-8")[:72]
+        hash_bytes = hashed_password.encode("utf-8")
+        return bcrypt.checkpw(pw_bytes, hash_bytes)
+    except Exception:
+        return False
 
-def get_password_hash(password):
-    return pwd_context.hash(password)
+
+def get_password_hash(password: str) -> str:
+    pw_bytes = password.encode("utf-8")[:72]
+    return bcrypt.hashpw(pw_bytes, bcrypt.gensalt()).decode("utf-8")
 
 def create_access_token(data: dict, expires_delta: timedelta = None):
     to_encode = data.copy()

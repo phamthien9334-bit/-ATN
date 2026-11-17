@@ -19,7 +19,10 @@ export default function Diseases() {
     return viDiseases;
   }, [i18n.language]);
 
-  const categories = ["Tất cả", ...new Set(diseasesData.map((d) => d.category))];
+  const categories = useMemo(
+    () => ["Tất cả", ...new Set(diseasesData.map((d) => d.category))],
+    [diseasesData]
+  );
 
   // Derive selected disease from id
   const selectedDisease = useMemo(() => {

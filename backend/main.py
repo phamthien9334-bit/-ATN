@@ -1,8 +1,12 @@
+from contextlib import asynccontextmanager
 import os
 
 import uvicorn
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
+from core.security import load_env_files
+load_env_files()
 
 from api.routers import genes, chat, workspace, auth
 from db.database import Base, engine
@@ -12,7 +16,15 @@ from anyio.lowlevel import RunVar
 # Create SQLite tables if they don't exist
 Base.metadata.create_all(bind=engine)
 
-app = FastAPI(title="Cassava Hub AI API - Refactored")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Tăng giới hạn Threadpool mặc định từ 40 lên 200/Worker để xử lý I/O đồng bộ (NCBI/Requests)
+    RunVar("_default_thread_limiter").set(CapacityLimiter(200))
+    yield
+
+
+app = FastAPI(title="Cassava Hub AI API - Refactored", lifespan=lifespan)
 
 ENVIRONMENT = os.getenv("ENV", "development").strip().lower()
 DEVELOPMENT_ORIGINS = {
@@ -26,13 +38,19 @@ DEVELOPMENT_ORIGINS = {
 def get_allowed_origins() -> list[str]:
     configured_origins = os.getenv("ALLOWED_ORIGINS", "").strip()
 
-    if not configured_origins:
-        if ENVIRONMENT == "production":
+    if not configured_origins or ENVIRONMENT == "development":
+        if not configured_origins and ENVIRONMENT == "production":
             raise RuntimeError(
                 "ALLOWED_ORIGINS must be set when ENV=production. "
                 "Use a comma-separated list of trusted frontend origins."
             )
-        return sorted(DEVELOPMENT_ORIGINS)
+        if ENVIRONMENT == "development":
+            extra = [
+                origin.strip().rstrip("/")
+                for origin in configured_origins.split(",")
+                if origin.strip() and origin.strip() != "*"
+            ]
+            return sorted(DEVELOPMENT_ORIGINS.union(extra))
 
     origins = [origin.strip().rstrip("/") for origin in configured_origins.split(",") if origin.strip()]
     if not origins or "*" in origins:
@@ -40,10 +58,6 @@ def get_allowed_origins() -> list[str]:
 
     return origins
 
-@app.on_event("startup")
-def startup():
-    # Tăng giới hạn Threadpool mặc định từ 40 lên 200/Worker để xử lý I/O đồng bộ (NCBI/Requests)
-    RunVar("_default_thread_limiter").set(CapacityLimiter(200))
 
 # Only explicitly trusted frontend origins can access the API.
 origins = get_allowed_origins()

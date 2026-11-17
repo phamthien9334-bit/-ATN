@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 
@@ -6,7 +6,7 @@ export default function PrivacyPolicy() {
   const { t } = useTranslation();
   const [activeSection, setActiveSection] = useState('p1');
 
-  const sections = [
+  const sections = useMemo(() => [
     { id: 'p1', title: t("privacy.p1_title") },
     { id: 'p2', title: t("privacy.p2_title") },
     { id: 'p3', title: t("privacy.p3_title") },
@@ -14,7 +14,7 @@ export default function PrivacyPolicy() {
     { id: 'p5', title: t("privacy.p5_title") },
     { id: 'p6', title: t("privacy.p6_title") },
     { id: 'p7', title: t("privacy.p7_title") },
-  ];
+  ], [t]);
 
   useEffect(() => {
     const handleScroll = () => {

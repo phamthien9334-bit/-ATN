@@ -66,36 +66,35 @@ export default function ChatAI() {
     // Only save if there's an actual conversation (more than just the welcome message)
     if (messages.length > 1) {
       let activeSessionId = currentSessionId;
-      let newSessions = [...sessions];
-      
       if (!activeSessionId) {
-        // Create new session
         activeSessionId = generateId();
         setCurrentSessionId(activeSessionId);
-        
-        // Use first user message as title
-        const firstUserMsg = messages.find(m => m.role === 'user');
-        const title = firstUserMsg ? firstUserMsg.content.substring(0, 30) + "..." : "Đoạn chat mới";
-        
-        newSessions.unshift({
-          id: activeSessionId,
-          title: title,
-          timestamp: new Date().toISOString(),
-          messages: messages
-        });
-      } else {
-        // Update existing session
+      }
+
+      setSessions(prevSessions => {
+        const newSessions = [...prevSessions];
         const idx = newSessions.findIndex(s => s.id === activeSessionId);
         if (idx !== -1) {
-          newSessions[idx].messages = messages;
-          newSessions[idx].timestamp = new Date().toISOString();
+          newSessions[idx] = {
+            ...newSessions[idx],
+            messages,
+            timestamp: new Date().toISOString()
+          };
+        } else {
+          const firstUserMsg = messages.find(m => m.role === 'user');
+          const title = firstUserMsg ? firstUserMsg.content.substring(0, 30) + "..." : "Đoạn chat mới";
+          newSessions.unshift({
+            id: activeSessionId,
+            title,
+            timestamp: new Date().toISOString(),
+            messages
+          });
         }
-      }
-      
-      setSessions(newSessions);
-      localStorage.setItem('cassava_chat_sessions', JSON.stringify(newSessions));
+        localStorage.setItem('cassava_chat_sessions', JSON.stringify(newSessions));
+        return newSessions;
+      });
     }
-  }, [messages]);
+  }, [messages, currentSessionId]);
 
 
   const messagesEndRef = useRef(null);
@@ -135,7 +134,7 @@ export default function ChatAI() {
       let finalResponse = null;
       const headers = {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
       };
 
       // 1. Try hitting the Global Cache Backend first (only if no image attached)
@@ -152,7 +151,7 @@ export default function ChatAI() {
               finalResponse = cacheData.data.answer;
             }
           }
-        } catch (e) {
+        } catch {
           // Silent catch for backend cache misses
         }
       }

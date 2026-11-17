@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from "react-i18next";
 import { FaCheckCircle } from 'react-icons/fa';
@@ -13,13 +13,13 @@ export default function CookieSettings() {
   const [functionalCookie, setFunctionalCookie] = useState(true);
   const [thirdPartyCookie, setThirdPartyCookie] = useState(false);
 
-  const sections = [
+  const sections = useMemo(() => [
     { id: 'c1', title: t("cookie.c1_title") },
     { id: 'c2', title: t("cookie.c2_title") },
     { id: 'c3', title: t("cookie.c3_title") },
     { id: 'c4', title: t("cookie.c4_title") },
     { id: 'c5', title: t("cookie.c5_title") }
-  ];
+  ], [t]);
 
   useEffect(() => {
     const handleScroll = () => {

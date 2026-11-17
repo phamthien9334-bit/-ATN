@@ -85,7 +85,7 @@ function App() {
         >
           <AuthProvider>
             <BrowserRouter>
-              <Refine dataProvider={dataProvider("https://api.example.com")}>
+              <Refine dataProvider={dataProvider("/api")}>
                 <ScrollToTop />
                 <AnimatedRoutes />
               </Refine>

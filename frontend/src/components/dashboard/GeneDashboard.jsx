@@ -3,7 +3,7 @@ import { AnimatePresence } from 'framer-motion';
 import { 
   FaArrowLeft, FaInfoCircle, FaDna, FaMapMarkerAlt, 
   FaFlask, FaMicroscope, FaTools, FaReact, FaStar, 
-  FaRegStar, FaExternalLinkAlt, FaDatabase 
+  FaRegStar, FaExternalLinkAlt 
 } from 'react-icons/fa';
 import { useTranslation } from "react-i18next";
 
